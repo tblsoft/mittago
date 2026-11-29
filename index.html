@@ -153,6 +153,31 @@ h1 span { color: var(--accent); }
 .tag.beef { color: var(--beef); background: var(--beef-bg); }
 .tag.unk { color: var(--unk); background: var(--unk-bg); }
 .sub { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.dish .meta { grid-column: 1; align-self: center; }
+.lecker {
+  grid-column: 2; justify-self: end; align-self: center; position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding: 0; font: inherit; color: var(--accent); background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 50%;
+  cursor: pointer; transition: background .15s, border-color .15s, color .15s, transform .1s;
+}
+.lecker svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+.lecker:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.lecker:active { transform: scale(0.94); }
+.lecker:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 2px; }
+.lecker[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.lecker[aria-pressed="true"]:hover { filter: brightness(1.08); background: var(--accent); }
+.lecker[aria-pressed="true"] svg { fill: currentColor; }
+.lecker::after {
+  content: attr(data-tip); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
+  padding: 6px 10px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 0.8rem; font-weight: 600; line-height: 1;
+  white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 5;
+}
+@media (hover: hover) { .lecker:hover::after { opacity: 1; } }
+.lecker:focus-visible::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .lecker.pop svg { animation: leckerpop .35s ease-out; }
+  @keyframes leckerpop { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+}
 mark { background: color-mix(in srgb, var(--mustard) 28%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 
 .day-title { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; margin: 6px 0 -8px; color: var(--muted); }
@@ -336,7 +361,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   </footer>
 </div>
 <div class="consent" id="consent" role="dialog" aria-label="Einwilligung zur Wiedererkennung" hidden>
-  <p>Dürfen wir dich wiedererkennen? Dann speichern wir eine zufällige Kennung in deinem Browser, um zu sehen, wie mittago über mehrere Besuche genutzt wird. Ohne Namen. Du kannst das jederzeit unten auf der Seite ändern. Auch ohne Wiedererkennung werten wir Suchen und Klicks aus; das kannst du hier <button type="button" class="link" data-consent="off">ganz ausschalten</button>. <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a></p>
+  <p>Dürfen wir dich wiedererkennen? Dann speichern wir eine zufällige Kennung in deinem Browser, um zu sehen, wie mittago über mehrere Besuche genutzt wird und welche Gerichte du als lecker markierst. Ohne Namen. Mit deiner Zustimmung laden wir außerdem Google Analytics; dabei gehen Nutzungsdaten an Google. Du kannst das jederzeit unten auf der Seite ändern. Auch ohne Wiedererkennung werten wir Suchen und Klicks aus; das kannst du hier <button type="button" class="link" data-consent="off">ganz ausschalten</button>. <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a></p>
   <div class="acts"><button type="button" data-consent="no">Ablehnen</button><button type="button" data-consent="yes">Einverstanden</button></div>
 </div>
 
@@ -393,10 +418,55 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
           if (type !== "visit") { ev.q = this.requestQ || "*"; ev.page = 1; if (this.requestId) ev.requestId = this.requestId; }
           for (var k in data) ev[k] = data[k];
           fetch(ANALYTICS, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ev), keepalive: true }).catch(function () {});
+          gtm.push(type, ev);
         } catch (e) {}
       }
     };
   })();
+  // ---- Google Tag Manager ----------------------------------------------------
+  // Wird erst nach Einwilligung ("yes") geladen, nie bei Do Not Track / GPC. Die Ereignisse des
+  // Quasiris-Trackings gehen zusätzlich als "mittago_<type>" in den dataLayer, ohne Kennungen
+  // (userId, sessionId, requestId) und wie überall ohne Koordinaten.
+  var GTM_ID = "GTM-5WD4P9VK";
+  var gtm = {
+    loaded: false, on: false,
+    tag: function () { window.dataLayer.push(arguments); },
+    load: function () {
+      if (track.dnt) return;
+      window.dataLayer = window.dataLayer || [];
+      var c = { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" };
+      this.on = true;
+      if (this.loaded) { this.tag("consent", "update", c); return; }
+      this.loaded = true;
+      this.tag("consent", "default", c);
+      window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+      var el = document.createElement("script"); el.async = true;
+      el.src = "https://www.googletagmanager.com/gtm.js?id=" + GTM_ID;
+      document.head.appendChild(el);
+    },
+    stop: function () { // Einwilligung zurückgenommen: nichts mehr senden, Google-Cookies löschen
+      if (!this.loaded) return;
+      this.on = false;
+      this.tag("consent", "update", { analytics_storage: "denied" });
+      try {
+        document.cookie.split(";").forEach(function (x) {
+          var n = x.split("=")[0].trim();
+          if (n.indexOf("_ga") === 0) [location.hostname, "." + location.hostname, "." + location.hostname.split(".").slice(-2).join(".")].forEach(function (d) {
+            document.cookie = n + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=" + d;
+          });
+        });
+      } catch (e) {}
+    },
+    push: function (type, ev) {
+      if (!this.on) return;
+      var o = { event: "mittago_" + type }, skip = { userId: 1, sessionId: 1, requestId: 1, type: 1, additional: 1, attributes: 1 };
+      for (var k in ev) if (!skip[k] && typeof ev[k] !== "object") o[k] = ev[k];
+      var a = ev.attributes || {};
+      for (var j in a) o["attr_" + j] = Array.isArray(a[j]) ? a[j].join(",") : a[j];
+      window.dataLayer.push(o);
+    }
+  };
+  if (track.consent() === "yes") gtm.load();
   var TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
   var LABEL = {
     merkmale: { "vegetarisch": "Vegetarisch", "vegan": "Vegan", "pescetarisch": "Pescetarisch", "ohne-schwein": "Ohne Schwein", "ohne-alkohol": "Ohne Alkohol", "fisch": "Fisch", "gefluegel": "Geflügel" },
@@ -737,14 +807,44 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     if (!words.length) return esc(text);
     return esc(text).replace(new RegExp("(" + words.join("|") + ")", "gi"), "<mark>$1</mark>");
   }
+  // ---- "Das ist lecker" ------------------------------------------------------
+  // Markierte Gerichte merkt sich der Browser (Kantine + Gerichtname), damit die Markierung bleibt,
+  // auch wenn das Gericht an einem anderen Tag wieder auf dem Plan steht. Das Ereignis geht ans Tracking.
+  var DOCS = {}, LECKER = {};
+  try { (JSON.parse(localStorage.getItem("mittago.lecker") || "[]") || []).forEach(function (k) { LECKER[k] = 1; }); } catch (e) {}
+  function leckerKey(d) { return d.kantine_id + "|" + String(d.gericht || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function leckerHtml(d) {
+    var on = !!LECKER[leckerKey(d)];
+    var tip = on ? "Lecker! (Markierung entfernen)" : "Das ist lecker";
+    return '<button type="button" class="lecker" data-lecker="' + esc(d.id) + '" aria-pressed="' + on + '" aria-label="Das ist lecker" data-tip="' + tip + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"></path></svg></button>';
+  }
+  function toggleLecker(id) {
+    var d = DOCS[id]; if (!d) return;
+    var k = leckerKey(d), on = !LECKER[k];
+    if (on) LECKER[k] = 1; else delete LECKER[k];
+    try { localStorage.setItem("mittago.lecker", JSON.stringify(Object.keys(LECKER).slice(-500))); } catch (e) {}
+    var alle = document.querySelectorAll("#list .dish"), pos = 0;
+    for (var i = 0; i < alle.length; i++) if (alle[i].dataset.id === id) { pos = i + 1; break; }
+    // attributes werden mit QSC-2616 indexiert; bis dahin zusätzlich in additional
+    var attrs = { gericht: String(d.gericht || "").slice(0, 256), kantine: d.kantine_id, art: d.art, gerichtstyp: d.gerichtstyp, merkmale: d.merkmale || [], zutaten: d.zutaten || [] };
+    for (var a in attrs) if (attrs[a] == null) delete attrs[a];
+    track.send(on ? "like" : "unlike", { docId: id, position: pos || 1, attributes: attrs, additional: attrs });
+    Array.prototype.forEach.call(document.querySelectorAll("#list .dish"), function (el) { // gleiches Gericht an anderen Tagen mit umschalten
+      var x = DOCS[el.dataset.id]; if (x && leckerKey(x) === k) el.querySelector(".lecker").outerHTML = leckerHtml(x);
+    });
+    var neu = document.querySelector('#list .lecker[data-lecker="' + id + '"]');
+    if (neu) { if (on) neu.classList.add("pop"); neu.focus(); } // Fokus bleibt nach dem Neuzeichnen auf dem Button
+  }
   function dishHtml(d) {
+    DOCS[d.id] = d;
     var t = TAG[d.art] || TAG.unbekannt;
     var preis = d[GRUPPEN[state.gruppe]]; if (preis == null) preis = d.preis;
     var kcal = d.kcal ? '<span class="sub">' + (d.kcal_geschaetzt ? "ca. " : "") + d.kcal + " kcal</span>" : "";
     var al = (d.allergene_liste || []).map(function (a) { return LABEL.allergene[a] || a; });
     var allerg = al.length ? '<span class="allerg">enthält: ' + esc(al.join(", ")) + "</span>" : "";
     return '<div class="dish" data-id="' + esc(d.id) + '"><div class="name">' + highlight(d.gericht) + '</div><div class="price">' + euro(preis) +
-      '</div><div class="meta"><span class="tag ' + t[0] + '">' + t[1] + '</span><span class="sub">' + esc(d.kategorie) + " · " + esc(d.preis_text) + "</span>" + kcal + allerg + "</div></div>";
+      '</div><div class="meta"><span class="tag ' + t[0] + '">' + t[1] + '</span><span class="sub">' + esc(d.kategorie) + " · " + esc(d.preis_text) + "</span>" + kcal + allerg + "</div>" + leckerHtml(d) + "</div>";
   }
   function group(items) {
     var g = {}, meta = {}, out = "";
@@ -949,7 +1049,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     else if (b.id === "closeside" || b.id === "showres") openSide(false);
     else if (b.id === "clear") { suche(""); $("q").focus(); }
     else if (b.id === "go") suche($("q").value, "button");
-    else if (b.dataset.consent) { track.setConsent(b.dataset.consent); $("consent").hidden = true; }
+    else if (b.dataset.lecker) toggleLecker(b.dataset.lecker);
+    else if (b.dataset.consent) { track.setConsent(b.dataset.consent); if (b.dataset.consent === "yes") gtm.load(); else gtm.stop(); $("consent").hidden = true; }
     else if (b.id === "consentopen") { $("consent").hidden = false; $("consent").querySelector("button").focus(); }
   });
 
