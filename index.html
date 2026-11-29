@@ -419,6 +419,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
           for (var k in data) ev[k] = data[k];
           fetch(ANALYTICS, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ev), keepalive: true }).catch(function () {});
           gtm.push(type, ev);
+          matomo.push(type, ev);
         } catch (e) {}
       }
     };
@@ -467,6 +468,35 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     }
   };
   if (track.consent() === "yes") gtm.load();
+  // ---- Matomo (Cloud) -----------------------------------------------------------
+  // Ohne Cookies, deshalb für alle Besucher außer bei "Tracking aus" und Do Not Track / GPC.
+  // Der Seitenaufruf kommt von hier, die übrigen Ereignisse aus track.send. Matomos eigene
+  // Link-Erfassung bleibt aus, damit nach "Tracking aus" wirklich nichts mehr gesendet wird.
+  var matomo = {
+    loaded: false,
+    load: function () {
+      if (this.loaded || track.off) return;
+      this.loaded = true;
+      var q = window._paq = window._paq || [], u = "https://mittago.matomo.cloud/";
+      q.push(["disableCookies"]);
+      q.push(["setTrackerUrl", u + "matomo.php"]);
+      q.push(["setSiteId", "1"]);
+      q.push(["trackPageView"]);
+      var el = document.createElement("script"); el.async = true;
+      el.src = "https://cdn.matomo.cloud/mittago.matomo.cloud/matomo.js";
+      document.head.appendChild(el);
+    },
+    push: function (type, ev) {
+      if (!this.loaded || track.off || type === "visit") return;
+      var q = window._paq, a = ev.attributes || {};
+      if (type === "search") q.push(["trackSiteSearch", ev.q || "", ev.submitType || false, false]);
+      else if (type === "clickFacet") q.push(["trackEvent", "Filter", ev.facetId || "", String(ev.facetValue || "")]);
+      else if (type === "clickDocument") q.push(["trackEvent", "Speiseplan", "Original öffnen", a.kantine || ""]);
+      else if (type === "like" || type === "unlike") q.push(["trackEvent", "Lecker", type, a.gericht || "", ev.position || 1]);
+      else q.push(["trackEvent", "mittago", type]);
+    }
+  };
+  matomo.load();
   var TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
   var LABEL = {
     merkmale: { "vegetarisch": "Vegetarisch", "vegan": "Vegan", "pescetarisch": "Pescetarisch", "ohne-schwein": "Ohne Schwein", "ohne-alkohol": "Ohne Alkohol", "fisch": "Fisch", "gefluegel": "Geflügel" },
@@ -1050,7 +1080,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     else if (b.id === "clear") { suche(""); $("q").focus(); }
     else if (b.id === "go") suche($("q").value, "button");
     else if (b.dataset.lecker) toggleLecker(b.dataset.lecker);
-    else if (b.dataset.consent) { track.setConsent(b.dataset.consent); if (b.dataset.consent === "yes") gtm.load(); else gtm.stop(); $("consent").hidden = true; }
+    else if (b.dataset.consent) { track.setConsent(b.dataset.consent); if (b.dataset.consent === "yes") gtm.load(); else gtm.stop(); matomo.load(); $("consent").hidden = true; }
     else if (b.id === "consentopen") { $("consent").hidden = false; $("consent").querySelector("button").focus(); }
   });
 
