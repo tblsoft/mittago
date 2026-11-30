@@ -154,8 +154,9 @@ h1 span { color: var(--accent); }
 .tag.unk { color: var(--unk); background: var(--unk-bg); }
 .sub { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .dish .meta { grid-column: 1; align-self: center; }
+.votes { grid-column: 2; justify-self: end; align-self: center; display: inline-flex; gap: 6px; }
 .lecker {
-  grid-column: 2; justify-self: end; align-self: center; position: relative; display: inline-flex; align-items: center; justify-content: center;
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 36px; padding: 0; font: inherit; color: var(--accent); background: var(--surface);
   border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 50%;
   cursor: pointer; transition: background .15s, border-color .15s, color .15s, transform .1s;
@@ -167,6 +168,13 @@ h1 span { color: var(--accent); }
 .lecker[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 .lecker[aria-pressed="true"]:hover { filter: brightness(1.08); background: var(--accent); }
 .lecker[aria-pressed="true"] svg { fill: currentColor; }
+.lecker.nein { color: var(--pork); border-color: color-mix(in srgb, var(--pork) 45%, var(--line)); }
+.lecker.nein svg { stroke-linecap: round; }
+.lecker.nein:hover { border-color: var(--pork); background: color-mix(in srgb, var(--pork) 10%, var(--surface)); }
+.lecker.nein:focus-visible { outline-color: color-mix(in srgb, var(--pork) 40%, transparent); }
+.lecker.nein[aria-pressed="true"] { color: var(--surface); background: var(--pork); border-color: var(--pork); }
+.lecker.nein[aria-pressed="true"]:hover { background: var(--pork); }
+.lecker.nein[aria-pressed="true"] svg { fill: none; }
 .lecker::after {
   content: attr(data-tip); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
   padding: 6px 10px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 0.8rem; font-weight: 600; line-height: 1;
@@ -361,7 +369,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   </footer>
 </div>
 <div class="consent" id="consent" role="dialog" aria-label="Einwilligung zur Wiedererkennung" hidden>
-  <p>Dürfen wir dich wiedererkennen? Dann speichern wir eine zufällige Kennung in deinem Browser, um zu sehen, wie mittago über mehrere Besuche genutzt wird und welche Gerichte du als lecker markierst. Ohne Namen. Mit deiner Zustimmung laden wir außerdem Google Analytics; dabei gehen Nutzungsdaten an Google. Du kannst das jederzeit unten auf der Seite ändern. Auch ohne Wiedererkennung werten wir Suchen und Klicks aus; das kannst du hier <button type="button" class="link" data-consent="off">ganz ausschalten</button>. <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a></p>
+  <p>Dürfen wir dich wiedererkennen? Dann speichern wir eine zufällige Kennung in deinem Browser, um zu sehen, wie mittago über mehrere Besuche genutzt wird und welche Gerichte du als lecker oder nicht lecker markierst. Ohne Namen. Mit deiner Zustimmung laden wir außerdem Google Analytics; dabei gehen Nutzungsdaten an Google. Du kannst das jederzeit unten auf der Seite ändern. Auch ohne Wiedererkennung werten wir Suchen und Klicks aus; das kannst du hier <button type="button" class="link" data-consent="off">ganz ausschalten</button>. <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a></p>
   <div class="acts"><button type="button" data-consent="no">Ablehnen</button><button type="button" data-consent="yes">Einverstanden</button></div>
 </div>
 
@@ -492,7 +500,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (type === "search") q.push(["trackSiteSearch", ev.q || "", ev.submitType || false, false]);
       else if (type === "clickFacet") q.push(["trackEvent", "Filter", ev.facetId || "", String(ev.facetValue || "")]);
       else if (type === "clickDocument") q.push(["trackEvent", "Speiseplan", "Original öffnen", a.kantine || ""]);
-      else if (type === "like" || type === "unlike") q.push(["trackEvent", "Lecker", type, a.gericht || "", ev.position || 1]);
+      else if (type === "like" || type === "unlike" || type === "dislike" || type === "undislike") q.push(["trackEvent", "Lecker", type, a.gericht || "", ev.position || 1]);
       else q.push(["trackEvent", "mittago", type]);
     }
   };
@@ -840,30 +848,39 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   // ---- "Das ist lecker" ------------------------------------------------------
   // Markierte Gerichte merkt sich der Browser (Kantine + Gerichtname), damit die Markierung bleibt,
   // auch wenn das Gericht an einem anderen Tag wieder auf dem Plan steht. Das Ereignis geht ans Tracking.
-  var DOCS = {}, LECKER = {};
-  try { (JSON.parse(localStorage.getItem("mittago.lecker") || "[]") || []).forEach(function (k) { LECKER[k] = 1; }); } catch (e) {}
+  var DOCS = {}, LECKER = {}, NICHT = {};
+  function ladeMarken(key, ziel) { try { (JSON.parse(localStorage.getItem(key) || "[]") || []).forEach(function (k) { ziel[k] = 1; }); } catch (e) {} }
+  function speichereMarken(key, quelle) { try { localStorage.setItem(key, JSON.stringify(Object.keys(quelle).slice(-500))); } catch (e) {} }
+  ladeMarken("mittago.lecker", LECKER); ladeMarken("mittago.nichtlecker", NICHT);
   function leckerKey(d) { return d.kantine_id + "|" + String(d.gericht || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  // Herz ("Das ist lecker") und Daumen runter ("Schmeckt mir nicht"); es gilt immer höchstens eins von beiden
   function leckerHtml(d) {
-    var on = !!LECKER[leckerKey(d)];
-    var tip = on ? "Lecker! (Markierung entfernen)" : "Das ist lecker";
-    return '<button type="button" class="lecker" data-lecker="' + esc(d.id) + '" aria-pressed="' + on + '" aria-label="Das ist lecker" data-tip="' + tip + '">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"></path></svg></button>';
+    var k = leckerKey(d), ja = !!LECKER[k], nein = !!NICHT[k];
+    return '<span class="votes">' +
+      '<button type="button" class="lecker" data-lecker="' + esc(d.id) + '" aria-pressed="' + ja + '" aria-label="Das ist lecker" data-tip="' + (ja ? "Lecker! (Markierung entfernen)" : "Das ist lecker") + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"></path></svg></button>' +
+      '<button type="button" class="lecker nein" data-nichtlecker="' + esc(d.id) + '" aria-pressed="' + nein + '" aria-label="Schmeckt mir nicht" data-tip="' + (nein ? "Schmeckt mir nicht (Markierung entfernen)" : "Schmeckt mir nicht") + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3z"></path><path d="M17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"></path></svg></button></span>';
   }
-  function toggleLecker(id) {
+  // art: "lecker" oder "nicht". Ereignisse: like/unlike und dislike/undislike.
+  function toggleLecker(id, art) {
     var d = DOCS[id]; if (!d) return;
-    var k = leckerKey(d), on = !LECKER[k];
-    if (on) LECKER[k] = 1; else delete LECKER[k];
-    try { localStorage.setItem("mittago.lecker", JSON.stringify(Object.keys(LECKER).slice(-500))); } catch (e) {}
+    var k = leckerKey(d), nicht = art === "nicht";
+    var eigene = nicht ? NICHT : LECKER, andere = nicht ? LECKER : NICHT, on = !eigene[k];
     var alle = document.querySelectorAll("#list .dish"), pos = 0;
     for (var i = 0; i < alle.length; i++) if (alle[i].dataset.id === id) { pos = i + 1; break; }
     // attributes werden mit QSC-2616 indexiert; bis dahin zusätzlich in additional
     var attrs = { gericht: String(d.gericht || "").slice(0, 256), kantine: d.kantine_id, art: d.art, gerichtstyp: d.gerichtstyp, merkmale: d.merkmale || [], zutaten: d.zutaten || [] };
     for (var a in attrs) if (attrs[a] == null) delete attrs[a];
-    track.send(on ? "like" : "unlike", { docId: id, position: pos || 1, attributes: attrs, additional: attrs });
+    function melde(type) { track.send(type, { docId: id, position: pos || 1, attributes: attrs, additional: attrs }); }
+    if (on && andere[k]) { delete andere[k]; melde(nicht ? "unlike" : "undislike"); } // Gegenteil zuerst zurücknehmen
+    if (on) eigene[k] = 1; else delete eigene[k];
+    melde(nicht ? (on ? "dislike" : "undislike") : (on ? "like" : "unlike"));
+    speichereMarken("mittago.lecker", LECKER); speichereMarken("mittago.nichtlecker", NICHT);
     Array.prototype.forEach.call(document.querySelectorAll("#list .dish"), function (el) { // gleiches Gericht an anderen Tagen mit umschalten
-      var x = DOCS[el.dataset.id]; if (x && leckerKey(x) === k) el.querySelector(".lecker").outerHTML = leckerHtml(x);
+      var x = DOCS[el.dataset.id]; if (x && leckerKey(x) === k) el.querySelector(".votes").outerHTML = leckerHtml(x);
     });
-    var neu = document.querySelector('#list .lecker[data-lecker="' + id + '"]');
+    var neu = document.querySelector('#list .lecker[data-' + (nicht ? "nichtlecker" : "lecker") + '="' + id + '"]');
     if (neu) { if (on) neu.classList.add("pop"); neu.focus(); } // Fokus bleibt nach dem Neuzeichnen auf dem Button
   }
   function dishHtml(d) {
@@ -1079,7 +1096,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     else if (b.id === "closeside" || b.id === "showres") openSide(false);
     else if (b.id === "clear") { suche(""); $("q").focus(); }
     else if (b.id === "go") suche($("q").value, "button");
-    else if (b.dataset.lecker) toggleLecker(b.dataset.lecker);
+    else if (b.dataset.lecker) toggleLecker(b.dataset.lecker, "lecker");
+    else if (b.dataset.nichtlecker) toggleLecker(b.dataset.nichtlecker, "nicht");
     else if (b.dataset.consent) { track.setConsent(b.dataset.consent); if (b.dataset.consent === "yes") gtm.load(); else gtm.stop(); matomo.load(); $("consent").hidden = true; }
     else if (b.id === "consentopen") { $("consent").hidden = false; $("consent").querySelector("button").focus(); }
   });
