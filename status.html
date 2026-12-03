@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mittago Status</title>
+<meta name="description" content="Stand der Speisepläne bei mittago: welche Kantine für welchen Tag Gerichte hat und wo etwas fehlt.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2c7a4b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111814" media="(prefers-color-scheme: dark)">
+<style>
+/* Schriften liegen lokal (fonts/), damit keine Besucher-IP an Google geht. Beide unter SIL Open Font License. */
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 500 800; font-display: swap; src: url(fonts/bricolage-grotesque-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 500 800; font-display: swap; src: url(fonts/bricolage-grotesque-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400 600; font-display: swap; src: url(fonts/figtree-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400 600; font-display: swap; src: url(fonts/figtree-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Layout: schmale Spalte wie ein Tablett – Kopf mit Tageswahl, darunter je Kantine ein Tablett mit Gerichten */
+:root {
+  --bg: #f4f6f1;
+  --surface: #ffffff;
+  --ink: #18221d;
+  --muted: #5d6b63;
+  --line: #dde3da;
+  --accent: #2c7a4b;      /* Basilikum */
+  --accent-ink: #ffffff;
+  --mustard: #c98f0e;     /* Preise */
+  --veg: #2c7a4b;  --veg-bg: #e3f1e7;
+  --fish: #1f6aa5; --fish-bg: #e2eef8;
+  --bird: #a46a06; --bird-bg: #faf0d9;
+  --pork: #b2456b; --pork-bg: #f9e5ec;
+  --beef: #8a4a2c; --beef-bg: #f3e6dd;
+  --unk: #66706a;  --unk-bg: #eceeea;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111814; --surface: #19221d; --ink: #e7eee9; --muted: #9aa9a0; --line: #2a362f;
+    --accent: #5fbf86; --accent-ink: #0d1510; --mustard: #e8b54a;
+    --veg: #7fd3a0; --veg-bg: #1d3427; --fish: #84bdf0; --fish-bg: #172b3d;
+    --bird: #f0c46a; --bird-bg: #33280f; --pork: #f29ab9; --pork-bg: #3a1c27;
+    --beef: #e3a98a; --beef-bg: #35231a; --unk: #a7b1ab; --unk-bg: #252d28;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111814; --surface: #19221d; --ink: #e7eee9; --muted: #9aa9a0; --line: #2a362f;
+  --accent: #5fbf86; --accent-ink: #0d1510; --mustard: #e8b54a;
+  --veg: #7fd3a0; --veg-bg: #1d3427; --fish: #84bdf0; --fish-bg: #172b3d;
+  --bird: #f0c46a; --bird-bg: #33280f; --pork: #f29ab9; --pork-bg: #3a1c27;
+  --beef: #e3a98a; --beef-bg: #35231a; --unk: #a7b1ab; --unk-bg: #252d28;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: max(20px, env(safe-area-inset-top, 0px)) 48px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 22px; }
+a { color: var(--accent); }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.9rem, 6vw, 2.6rem); letter-spacing: -0.03em; line-height: 1; margin: 0; }
+h1 a { color: inherit; text-decoration: none; }
+h1 span { color: var(--accent); }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; margin: 0 0 8px; }
+.sub { color: var(--muted); font-size: 0.92rem; margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.verdict { display: grid; gap: 4px; border-left: 6px solid var(--unk); }
+.verdict b { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; }
+.verdict.ok { border-left-color: var(--veg); }
+.verdict.warn { border-left-color: var(--mustard); }
+.verdict.err { border-left-color: var(--pork); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 6px; border-top: 1px solid var(--line); text-align: center; white-space: nowrap; }
+thead th { border-top: 0; color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+th[scope=row] { text-align: left; font-weight: 600; white-space: normal; min-width: 130px; }
+th.heute { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.c { display: inline-block; min-width: 2.4em; padding: 2px 7px; border-radius: 999px; font-weight: 600; font-size: 0.82rem; }
+.c.ok { background: var(--veg-bg); color: var(--veg); }
+.c.fehlt { background: var(--unk-bg); color: var(--unk); }
+.c.fehler { background: var(--pork-bg); color: var(--pork); }
+.c.leer { background: var(--bird-bg); color: var(--bird); }
+.c.nix { color: var(--muted); font-weight: 400; }
+ul.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.list li { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--line); }
+ul.list li:first-child { border-top: 0; padding-top: 0; }
+ul.list small { color: var(--muted); overflow-wrap: anywhere; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 0.88rem; }
+footer { color: var(--muted); font-size: 0.85rem; display: grid; gap: 6px; }
+code { font-size: 0.85em; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><a href="./">mitta<span>go</span></a> Status</h1>
+    <p class="sub">Welche Kantine hat für welchen Tag Gerichte, und wo fehlt etwas.</p>
+  </header>
+  <section class="card verdict" id="verdict" aria-live="polite"><b>Lade Status …</b></section>
+  <div id="weeks" style="display:grid;gap:22px"></div>
+  <section class="card"><h2>Aktuelle Meldungen</h2><div id="now"></div></section>
+  <section class="card"><h2>Verlauf</h2><p class="sub" style="margin-bottom:10px">Tage in der Vergangenheit, für die bis zuletzt kein Gericht kam.</p><div id="past"></div></section>
+  <footer>
+    <div class="legend">
+      <span><span class="c ok">4</span> Anzahl Gerichte</span>
+      <span><span class="c fehlt">fehlt</span> Plan der Woche noch nicht veröffentlicht</span>
+      <span><span class="c fehler">Fehler</span> Abruf oder Lesen gescheitert</span>
+      <span><span class="c leer">leer</span> Plan da, für den Tag kein Gericht</span>
+    </div>
+    <div>Die Daten kommen aus der Suche: <code>?q=*&amp;f.dokumenttyp=status</code> liefert alle Meldungen, <code>&amp;f.status=fehler</code> nur die Fehler. Für diese Seite gilt deine Tracking-Einstellung von mittago; ändern kannst du sie dort unten auf der Seite.</div>
+    <div><a href="./">Zurück zu mittago</a> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a> · <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a></div>
+  </footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  var API = "https://qsc-dev.quasiris.de/api/v1/search/tbl/mittago";
+  var TAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  var LABEL = { "plan-fehlt": ["fehlt", "fehlt", "Plan fehlt"], "fehler": ["fehler", "Fehler", "Fehler"], "kein-angebot": ["leer", "leer", "Kein Angebot"] };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function tagText(s) { var d = new Date(s + "T12:00:00"); return TAGE[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + "."; }
+  function kw(d) { var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); var n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); var y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 86400000 + 1) / 7); }
+  // ---- Tracking -----------------------------------------------------------------
+  // Es gilt die Einstellung von mittago (mittago.consent); hier wird nichts gefragt und nichts geändert.
+  // QSC: Suchen und der Seitenaufruf tragen den Tag "status-page", damit sie sich im Dashboard herausfiltern lassen.
+  // Matomo ohne Cookies für alle außer "Tracking aus" / Do Not Track; Google nur mit Einwilligung.
+  var ANALYTICS = "https://qsc-dev.quasiris.de/api/v1/analytics/tbl/mittago", TAG = "status-page";
+  var track = (function () {
+    function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function uuid() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : r & 3 | 8).toString(16); });
+    }
+    var dnt = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
+    var consent = get("mittago.consent"), memSid = uuid(), ids = { sessionId: memSid };
+    if (consent === "yes") { // dieselbe Kennung und Sitzung wie auf der Hauptseite
+      try {
+        var x = JSON.parse(get("mittago.sid") || "null"), now = Date.now();
+        if (!x || !x.id || now - x.t > 30 * 60000) x = { id: uuid() };
+        x.t = now; localStorage.setItem("mittago.sid", JSON.stringify(x));
+        var u = get("mittago.uid"); if (!u) { u = uuid(); localStorage.setItem("mittago.uid", u); }
+        ids = { userId: u, sessionId: x.id };
+      } catch (e) {}
+    }
+    return { off: dnt || consent === "off", dnt: dnt, consent: consent, ids: ids };
+  })();
+  if (!track.off) {
+    try {
+      var ev = { type: "visit", docId: "status", tags: [TAG], sessionId: track.ids.sessionId };
+      if (track.ids.userId) ev.userId = track.ids.userId;
+      fetch(ANALYTICS, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ev), keepalive: true }).catch(function () {});
+      var q = window._paq = window._paq || [];
+      q.push(["disableCookies"]); q.push(["setTrackerUrl", "https://mittago.matomo.cloud/matomo.php"]); q.push(["setSiteId", "1"]); q.push(["trackPageView"]);
+      var m = document.createElement("script"); m.async = true; m.src = "https://cdn.matomo.cloud/mittago.matomo.cloud/matomo.js"; document.head.appendChild(m);
+      if (track.consent === "yes" && !track.dnt) {
+        window.dataLayer = window.dataLayer || [];
+        (function () { window.dataLayer.push(arguments); })("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+        window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+        window.dataLayer.push({ event: "mittago_visit", docId: "status" });
+        var g = document.createElement("script"); g.async = true; g.src = "https://www.googletagmanager.com/gtm.js?id=GTM-5WD4P9VK"; document.head.appendChild(g);
+      }
+    } catch (e) {}
+  }
+  function suche(params) {
+    var t = "tracking=notracking";
+    if (!track.off) t = "tracking=" + TAG + "&sessionId=" + encodeURIComponent(track.ids.sessionId) + (track.ids.userId ? "&userId=" + encodeURIComponent(track.ids.userId) : "");
+    return fetch(API + "?q=*&" + t + "&" + params).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { var res = (j && j.result && j.result.mittago) || {}; return (res.documents || []).map(function (d) { return d.document; }); });
+  }
+  // Stunden seit dem letzten Lauf, Wochenenden zählen nicht mit (dann läuft der Feed nicht)
+  function werktagStunden(von, bis) {
+    var h = 0, t = new Date(von.getTime());
+    while (t < bis) { var n = new Date(Math.min(bis.getTime(), t.getTime() + 3600000)); if (t.getDay() !== 0 && t.getDay() !== 6) h += (n - t) / 3600000; t = n; }
+    return h;
+  }
+  function alter(von, bis) {
+    var m = Math.max(0, Math.round((bis - von) / 60000));
+    if (m < 60) return "vor " + m + " Minuten";
+    if (m < 48 * 60) return "vor " + Math.round(m / 60) + " Stunden";
+    return "vor " + Math.round(m / 1440) + " Tagen";
+  }
+
+  var now = new Date(), heute = iso(now);
+  var montag = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  if (now.getDay() === 0 || now.getDay() === 6) montag.setDate(montag.getDate() + 7); // am Wochenende zählt die nächste Woche
+  var wochen = [0, 1].map(function (w) {
+    var tage = [0, 1, 2, 3, 4].map(function (i) { return iso(new Date(montag.getFullYear(), montag.getMonth(), montag.getDate() + w * 7 + i)); });
+    return { kw: kw(new Date(tage[0] + "T12:00:00")), tage: tage };
+  });
+  var alleTage = wochen[0].tage.concat(wochen[1].tage);
+
+  Promise.all([
+    suche("rows=1500&" + alleTage.map(function (t) { return "f.tag=" + t; }).join("&")),
+    suche("rows=500&f.dokumenttyp=status&f.dokumenttyp=lauf")
+  ]).then(function (r) {
+    var docs = r[0], meld = r[1], kantinen = {}, zelle = {};
+    var lauf = meld.filter(function (d) { return d.dokumenttyp === "lauf"; })[0];
+    meld = meld.filter(function (d) { return d.dokumenttyp === "status" && d.tag && d.kantine_id; });
+    docs.concat(meld).forEach(function (d) { if (d.kantine_id && d.kantine) kantinen[d.kantine_id] = d.kantine; });
+    docs.forEach(function (d) {
+      if (!d.kantine_id || !d.tag) return;
+      var k = d.kantine_id + "|" + d.tag, z = zelle[k] = zelle[k] || { n: 0, status: null };
+      if (d.dokumenttyp === "status") { z.status = d.status; z.grund = d.grund; } else if (d.dokumenttyp !== "lauf") z.n++;
+    });
+    var ids = Object.keys(kantinen).sort(function (a, b) { return kantinen[a].localeCompare(kantinen[b], "de"); });
+
+    $("weeks").innerHTML = wochen.map(function (w) {
+      var kopf = w.tage.map(function (t) { return '<th scope="col"' + (t === heute ? ' class="heute"' : "") + ">" + tagText(t) + "</th>"; }).join("");
+      var zeilen = ids.map(function (id) {
+        return '<tr><th scope="row">' + esc(kantinen[id]) + "</th>" + w.tage.map(function (t) {
+          var z = zelle[id + "|" + t], html;
+          if (z && z.n) html = '<span class="c ok" title="' + z.n + ' Gerichte">' + z.n + "</span>";
+          else if (z && z.status && LABEL[z.status]) html = '<span class="c ' + LABEL[z.status][0] + '" title="' + esc(z.grund || "") + '">' + LABEL[z.status][1] + "</span>";
+          else html = '<span class="c nix" title="' + (t < heute ? "vergangener Tag, keine Daten" : "keine Daten") + '">–</span>';
+          return "<td>" + html + "</td>";
+        }).join("") + "</tr>";
+      }).join("");
+      return '<section class="card"><h2>KW ' + w.kw + '</h2><div class="scroll"><table><thead><tr><th scope="col"><span style="position:absolute;left:-999em">Kantine</span></th>' + kopf + "</tr></thead><tbody>" + zeilen + "</tbody></table></div></section>";
+    }).join("");
+
+    // Meldungen ab heute: je Kantine, Woche und Status zu einer Zeile zusammenfassen
+    function gruppen(liste) {
+      var g = {}, out = [];
+      liste.forEach(function (d) {
+        var key = d.kantine_id + "|" + d.kw + "|" + d.status + "|" + (d.grund || "");
+        if (!g[key]) out.push(g[key] = { d: d, tage: [] });
+        g[key].tage.push(d.tag);
+      });
+      out.forEach(function (x) { x.tage.sort(); });
+      return out;
+    }
+    function zeile(x) {
+      var l = LABEL[x.d.status] || ["nix", x.d.status, x.d.status];
+      var tage = x.tage.length > 1 ? tagText(x.tage[0]) + " bis " + tagText(x.tage[x.tage.length - 1]) : tagText(x.tage[0]);
+      return '<li><div><span class="c ' + l[0] + '">' + esc(l[2]) + "</span> <b>" + esc(x.d.kantine) + "</b> · KW " + esc(x.d.kw) + " · " + tage + "</div><small>" + esc(x.d.grund || "") + "</small></li>";
+    }
+    var rang = { "fehler": 0, "kein-angebot": 1, "plan-fehlt": 2 };
+    var aktuell = gruppen(meld.filter(function (d) { return d.tag >= heute; })).sort(function (a, b) { return (rang[a.d.status] - rang[b.d.status]) || a.tage[0].localeCompare(b.tage[0]); });
+    var frueher = gruppen(meld.filter(function (d) { return d.tag < heute; })).sort(function (a, b) { return b.tage[0].localeCompare(a.tage[0]); }).slice(0, 30);
+    $("now").innerHTML = aktuell.length ? '<ul class="list">' + aktuell.map(zeile).join("") + "</ul>" : '<p class="sub">Keine Meldungen. Für alle Kantinen liegen Gerichte vor.</p>';
+    $("past").innerHTML = frueher.length ? '<ul class="list">' + frueher.map(zeile).join("") + "</ul>" : '<p class="sub">Noch keine früheren Meldungen.</p>';
+
+    var fehler = {}, fehltJetzt = {};
+    aktuell.forEach(function (x) {
+      if (x.d.status === "fehler") fehler[x.d.kantine_id] = 1;
+      if (x.d.status === "plan-fehlt" && wochen[0].tage.indexOf(x.tage[0]) >= 0) fehltJetzt[x.d.kantine_id] = 1;
+    });
+    var nF = Object.keys(fehler).length, nW = Object.keys(fehltJetzt).length;
+    var stand = lauf && lauf.stand ? new Date(lauf.stand) : null;
+    var alt = !stand || isNaN(stand) || werktagStunden(stand, now) > 30;
+    var klasse = "ok", titel = "Alles in Ordnung", text = [];
+    if (nW) { klasse = "warn"; titel = nW === 1 ? "Bei einer Kantine fehlt der Plan dieser Woche" : "Bei " + nW + " Kantinen fehlt der Plan dieser Woche"; }
+    if (nF) { klasse = "err"; titel = nF === 1 ? "Eine Kantine mit Fehler" : nF + " Kantinen mit Fehler"; }
+    if (alt) { klasse = "err"; titel = "Die Speisepläne werden gerade nicht aktualisiert"; }
+    if (stand && !isNaN(stand)) text.push("Letzter Lauf " + alter(stand, now) + " (" + stand.toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) + " Uhr)");
+    else text.push("Kein Lebenszeichen des Feeds gefunden");
+    if (lauf && lauf.grund) text.push(lauf.grund);
+    $("verdict").className = "card verdict " + klasse;
+    $("verdict").innerHTML = "<b>" + esc(titel) + '</b><span class="sub">' + esc(text.join(" · ")) + "</span>";
+  }).catch(function (e) {
+    $("verdict").className = "card verdict err";
+    $("verdict").innerHTML = "<b>Status konnte nicht geladen werden</b><span class=\"sub\">Die Suche antwortet nicht (" + esc(e.message) + "). Bitte gleich noch mal versuchen.</span>";
+  });
+})();
+</script>
+</body>
+</html>
