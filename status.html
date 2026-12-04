@@ -111,6 +111,7 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
       <span><span class="c fehlt">fehlt</span> Plan der Woche noch nicht veröffentlicht</span>
       <span><span class="c fehler">Fehler</span> Abruf oder Lesen gescheitert</span>
       <span><span class="c leer">leer</span> Plan da, für den Tag kein Gericht</span>
+      <span><span class="c nix">Link</span> kein Speiseplan online, nur Link zum Lokal</span>
     </div>
     <div>Die Daten kommen aus der Suche: <code>?q=*&amp;f.dokumenttyp=status</code> liefert alle Meldungen, <code>&amp;f.status=fehler</code> nur die Fehler. Für diese Seite gilt deine Tracking-Einstellung von mittago; ändern kannst du sie dort unten auf der Seite.</div>
     <div><a href="./">Zurück zu mittago</a> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a> · <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a></div>
@@ -121,7 +122,7 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
   "use strict";
   var API = "https://qsc-dev.quasiris.de/api/v1/search/tbl/mittago";
   var TAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-  var LABEL = { "plan-fehlt": ["fehlt", "fehlt", "Plan fehlt"], "fehler": ["fehler", "Fehler", "Fehler"], "kein-angebot": ["leer", "leer", "Kein Angebot"] };
+  var LABEL = { "plan-fehlt": ["fehlt", "fehlt", "Plan fehlt"], "fehler": ["fehler", "Fehler", "Fehler"], "kein-angebot": ["leer", "leer", "Kein Angebot"], "nur-link": ["nix", "Link", "Nur Link"] };
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
@@ -241,10 +242,11 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
       var tage = x.tage.length > 1 ? tagText(x.tage[0]) + " bis " + tagText(x.tage[x.tage.length - 1]) : tagText(x.tage[0]);
       return '<li><div><span class="c ' + l[0] + '">' + esc(l[2]) + "</span> <b>" + esc(x.d.kantine) + "</b> · KW " + esc(x.d.kw) + " · " + tage + "</div><small>" + esc(x.d.grund || "") + "</small></li>";
     }
-    var rang = { "fehler": 0, "kein-angebot": 1, "plan-fehlt": 2 };
-    var aktuell = gruppen(meld.filter(function (d) { return d.tag >= heute; })).sort(function (a, b) { return (rang[a.d.status] - rang[b.d.status]) || a.tage[0].localeCompare(b.tage[0]); });
-    var frueher = gruppen(meld.filter(function (d) { return d.tag < heute; })).sort(function (a, b) { return b.tage[0].localeCompare(a.tage[0]); }).slice(0, 30);
-    $("now").innerHTML = aktuell.length ? '<ul class="list">' + aktuell.map(zeile).join("") + "</ul>" : '<p class="sub">Keine Meldungen. Für alle Kantinen liegen Gerichte vor.</p>';
+    var rang = { "fehler": 0, "kein-angebot": 1, "plan-fehlt": 2, "nur-link": 3 };
+    var offen = meld.filter(function (d) { return d.status !== "nur-link"; }); // "nur Link" ist ein Dauerzustand, keine Meldung
+    var aktuell = gruppen(offen.filter(function (d) { return d.tag >= heute; })).sort(function (a, b) { return (rang[a.d.status] - rang[b.d.status]) || a.tage[0].localeCompare(b.tage[0]); });
+    var frueher = gruppen(offen.filter(function (d) { return d.tag < heute; })).sort(function (a, b) { return b.tage[0].localeCompare(a.tage[0]); }).slice(0, 30);
+    $("now").innerHTML = aktuell.length ? '<ul class="list">' + aktuell.map(zeile).join("") + "</ul>" : '<p class="sub">Keine Meldungen.</p>';
     $("past").innerHTML = frueher.length ? '<ul class="list">' + frueher.map(zeile).join("") + "</ul>" : '<p class="sub">Noch keine früheren Meldungen.</p>';
 
     var fehler = {}, fehltJetzt = {};

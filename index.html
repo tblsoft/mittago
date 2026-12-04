@@ -521,7 +521,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     "fisch": ["fish", "Fisch"], "gefluegel": ["bird", "Geflügel"], "schwein": ["pork", "Schwein"],
     "rind": ["beef", "Rind"], "lamm": ["beef", "Lamm"], "wild": ["beef", "Wild"], "unbekannt": ["unk", "noch offen"]
   };
-  var ORDER = ["tks", "sparkasse", "bergstrom", "stw-fh", "stw-uni", "stw-schlueter", "stw-leipziger"];
+  var ORDER = ["tks", "sparkasse", "bergstrom", "stw-fh", "stw-uni", "stw-schlueter", "stw-leipziger", "andreas-kavalier"];
   var KANTINE = {
     "tks": "Casino im Justizzentrum", "sparkasse": "Sparkasse Kantine", "bergstrom": "Kantine am Bergstrom",
     "stw-fh": "Mensa Altonaer Straße (FH)", "stw-uni": "Mensa Nordhäuser Straße (Uni)",
@@ -911,7 +911,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     }).forEach(function (id) {
       var k = meta[id], d = dist(id);
       g[id].sort(function (a, b) { return a.id.localeCompare(b.id, "de", { numeric: true }); });
-      var link = k.quelle ? '<a href="' + esc(k.quelle) + '" target="_blank" rel="noopener" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '">Original-Speiseplan ↗</a>' : "";
+      var link = k.quelle ? '<a href="' + esc(k.quelle) + '" target="_blank" rel="noopener" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '">' + (k.status === "nur-link" ? "Zur Seite des Lokals" : "Original-Speiseplan") + " ↗</a>" : "";
       var where = '<span class="where">' + (d != null ? '<b>' + fmtKm(d) + "</b> · " : "") + esc(k.adresse || "") + "</span>";
       out += '<section class="tray"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + "</div>" + link + "</div>" + g[id].map(dishHtml).join("") + "</section>";
     });
