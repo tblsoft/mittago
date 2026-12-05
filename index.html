@@ -1169,6 +1169,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       });
       if (state.here) L.marker(state.here, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="pin-ich"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(marker);
       karte.invalidateSize();
+      if (punkte.length) namenAbZoom = Math.min(13, karte.getBoundsZoom(L.latLngBounds(punkte), false, L.point(80, 80)));
       var w = kartenWahl && k[kartenWahl];
       if (w) karte.setView([w.lat, w.lon], 15); // Detailseite: Ausschnitt um die gewählte Kantine
       else if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
@@ -1179,12 +1180,13 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   }
   // Namen nur zeigen, wo sie keinen anderen Namen und keinen anderen Punkt verdecken; die gewählte Kantine zuerst.
   // Gerechnet wird mit den Kartenkoordinaten der Punkte, nicht mit der Lage im Dokument: die stimmt während des Zoomens nicht.
-  var pinOrt = {}, NAMEN_AB_ZOOM = 12; // Zoomstufe der Stadtansicht; darunter stehen keine Namen an den Punkten
+  // Namen stehen ab der Zoomstufe, in der alle Kantinen der Suche in den Ausschnitt passen (höchstens Stufe 13); weiter draußen nur Punkte
+  var pinOrt = {}, namenAbZoom = 13;
   function entzerre() {
     if (!karte) return;
     var pins = Array.prototype.slice.call(document.querySelectorAll("#map .pin[data-pin]")), belegt = [], lage = {};
     var trifft = function (a, b) { return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b; };
-    var weit = karte.getZoom() < NAMEN_AB_ZOOM; // weit herausgezoomt: nur Punkte, außer der gewählten Kantine
+    var weit = karte.getZoom() < namenAbZoom; // weit herausgezoomt: nur Punkte, außer der gewählten Kantine
     pins.forEach(function (p) {
       p.classList.remove("eng");
       var o = pinOrt[p.dataset.pin]; if (!o) return;
