@@ -1323,7 +1323,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       return;
     }
     if (t.id === "vlist") setzeAnsicht("liste", kartenWahl);
-    else if (t.id === "vmap") setzeAnsicht("karte");
+    else if (t.id === "vmap") { kartenWahl = null; setzeAnsicht("karte"); } // Schalter: ohne Vorauswahl, Ausschnitt = alle Kantinen der Suche
     else if (t.dataset && t.dataset.zeige) setzeAnsicht("liste", t.dataset.zeige);
   });
 
