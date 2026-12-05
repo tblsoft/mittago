@@ -333,7 +333,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .pin span { padding: 2px 7px; border-radius: 999px; background: #fff; color: #1a1a1a; font: 700 12px/1.3 var(--font-body, system-ui, sans-serif); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .pin.leer { left: -6px; top: -6px; }
 .pin.leer i { width: 12px; height: 12px; background: #7a7a7a; }
-.pin.leer:not(.aktiv) span { display: none; }
+.pin.leer:not(.aktiv) span, .pin.eng:not(.aktiv) span { display: none; }
 .pin.aktiv i { outline: 3px solid #1a1a1a; outline-offset: 1px; }
 .pin.aktiv span { background: #1a1a1a; color: #fff; }
 .pin-ich { width: 16px; height: 16px; border-radius: 50%; background: #2a6fdb; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
@@ -1148,6 +1148,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(karte);
         marker = L.layerGroup().addTo(karte);
         karte.on("click", function () { karte.scrollWheelZoom.enable(); });
+        karte.on("zoomend", entzerre);
       }
       marker.clearLayers();
       var k = {}, punkte = [];
@@ -1170,13 +1171,27 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var w = kartenWahl && k[kartenWahl];
       if (w) karte.setView([w.lat, w.lon], 15); // Detailseite: Ausschnitt um die gewählte Kantine
       else if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
-      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Kleine graue Punkte ohne Namen haben kein Gericht in der Auswahl. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
+      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Kleine graue Punkte haben kein Gericht in der Auswahl. Wo Namen sich überdecken würden, steht nur der Punkt, beim Hineinzoomen erscheinen sie. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
       filtereListe();
+      entzerre();
     }).catch(function (e) { $("mapnote").textContent = e.message + ". Bitte später noch einmal versuchen."; });
+  }
+  // Namen nur zeigen, wo sie keinen anderen Namen und keinen anderen Punkt verdecken; die gewählte Kantine zuerst
+  function entzerre() {
+    var pins = Array.prototype.slice.call(document.querySelectorAll("#map .pin")), belegt = [];
+    var trifft = function (a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
+    pins.forEach(function (p) { p.classList.remove("eng"); belegt.push({ p: p, r: p.querySelector("i").getBoundingClientRect() }); });
+    pins.sort(function (a, b) { return b.classList.contains("aktiv") - a.classList.contains("aktiv"); }).forEach(function (p) {
+      var s = p.querySelector("span"), r = s.getBoundingClientRect();
+      if (!r.width) return; // grauer Punkt ohne Namen
+      if (belegt.some(function (x) { return x.p !== p && trifft(r, x.r); })) p.classList.add("eng");
+      else belegt.push({ p: p, r: r });
+    });
   }
   function waehleKantine(id) {
     kartenWahl = id; writeState();
     Array.prototype.forEach.call(document.querySelectorAll("#map .pin"), function (p) { p.classList.toggle("aktiv", p.dataset.pin === id); });
+    entzerre();
     if (filtereListe()) {
       var r = $("list").getBoundingClientRect();
       if (r.top > window.innerHeight - 120) $("list").scrollIntoView({ behavior: "smooth", block: "nearest" });
