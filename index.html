@@ -1107,11 +1107,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   // ---- Karte ---------------------------------------------------------------------
   // Leaflet und die Kacheln (OpenStreetMap) werden erst beim ersten Klick auf "Karte" geladen.
   // Der Ausschnitt richtet sich immer nach den Kantinen, nie nach dem eigenen Standort.
+  // Der Name am Punkt ist der Kurzname aus der Such-API (kantine_kurz), sonst der volle Name
   var ansicht = "liste", karte = null, marker = null, leafletLaedt = null, kartenWahl = null;
-  // Am Punkt auf der Karte steht ein Kurzname; ohne Eintrag hier der volle Name der Kantine
-  var KURZ = { tks: "Justizzentrum", sparkasse: "Sparkasse", bergstrom: "Bergstrom", "stw-fh": "Mensa FH", "stw-uni": "Mensa Uni",
-    "stw-schlueter": "Schlüterstraße", "stw-leipziger": "Leipziger Straße", "andreas-kavalier": "Andreas Kavalier", eberhardt: "Eberhardt",
-    sportklinik: "Sportklinik", melexis: "Melexis", victors: "Victor's", inka: "inka", stern: "Stern" };
   // In der Kartenansicht steht unter der Karte nur die angeklickte Kantine mit ihren Gerichten
   function filtereListe() {
     var liste = $("list"), kinder = liste.firstElementChild ? liste.firstElementChild.children : [], da = false, titel = null;
@@ -1156,14 +1153,14 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var k = {}, punkte = [];
       nurOffene(last.docs).forEach(function (d) {
         if (d.lat == null || d.lon == null || !d.kantine_id) return;
-        var x = k[d.kantine_id] = k[d.kantine_id] || { id: d.kantine_id, name: d.kantine, adresse: d.adresse, lat: d.lat, lon: d.lon, n: 0, docs: [] };
+        var x = k[d.kantine_id] = k[d.kantine_id] || { id: d.kantine_id, name: d.kantine, kurz: d.kantine_kurz, adresse: d.adresse, lat: d.lat, lon: d.lon, n: 0, docs: [] };
         if (istGericht(d)) { x.n++; x.docs.push(d); }
       });
       if (kartenWahl && !k[kartenWahl]) kartenWahl = null; // passt nicht mehr zur Auswahl
       Object.keys(k).forEach(function (id) {
         var x = k[id], text = x.n ? x.n + (x.n === 1 ? " Gericht" : " Gerichte") + " in der Auswahl" : "kein Speiseplan in der Auswahl";
         var m = L.marker([x.lat, x.lon], { title: x.name, alt: x.name + ", " + text, zIndexOffset: x.n ? 100 : 0,
-          icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + (id === kartenWahl ? " aktiv" : "") + '" data-pin="' + esc(id) + '"><i></i><span>' + esc(KURZ[id] || x.name) + "</span></div>", iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -10] }) });
+          icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + (id === kartenWahl ? " aktiv" : "") + '" data-pin="' + esc(id) + '"><i></i><span>' + esc(x.kurz || x.name) + "</span></div>", iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -10] }) });
         m.bindPopup('<div class="map-pop"><b>' + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + (x.n ? "<br>" + preisSpanne(x.docs) : "") + "</span></div>", { autoPan: false });
         m.on("click", function () { waehleKantine(id); });
         m.addTo(marker); punkte.push([x.lat, x.lon]);
