@@ -1151,6 +1151,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         karte.on("zoomend", entzerre);
       }
       marker.clearLayers();
+      pinOrt = {};
       var k = {}, punkte = [];
       nurOffene(last.docs).forEach(function (d) {
         if (d.lat == null || d.lon == null || !d.kantine_id) return;
@@ -1164,7 +1165,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
           icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + (id === kartenWahl ? " aktiv" : "") + '" data-pin="' + esc(id) + '"><i></i><span>' + esc(x.kurz || x.name) + "</span></div>", iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -10] }) });
         m.bindPopup('<div class="map-pop"><b>' + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + (x.n ? "<br>" + preisSpanne(x.docs) : "") + "</span></div>", { autoPan: false });
         m.on("click", function () { waehleKantine(id); });
-        m.addTo(marker); punkte.push([x.lat, x.lon]);
+        m.addTo(marker); punkte.push([x.lat, x.lon]); pinOrt[id] = [x.lat, x.lon];
       });
       if (state.here) L.marker(state.here, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="pin-ich"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(marker);
       karte.invalidateSize();
@@ -1176,16 +1177,26 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       entzerre();
     }).catch(function (e) { $("mapnote").textContent = e.message + ". Bitte später noch einmal versuchen."; });
   }
-  // Namen nur zeigen, wo sie keinen anderen Namen und keinen anderen Punkt verdecken; die gewählte Kantine zuerst
+  // Namen nur zeigen, wo sie keinen anderen Namen und keinen anderen Punkt verdecken; die gewählte Kantine zuerst.
+  // Gerechnet wird mit den Kartenkoordinaten der Punkte, nicht mit der Lage im Dokument: die stimmt während des Zoomens nicht.
+  var pinOrt = {};
   function entzerre() {
-    var pins = Array.prototype.slice.call(document.querySelectorAll("#map .pin")), belegt = [];
-    var trifft = function (a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
-    pins.forEach(function (p) { p.classList.remove("eng"); belegt.push({ p: p, r: p.querySelector("i").getBoundingClientRect() }); });
+    if (!karte) return;
+    var pins = Array.prototype.slice.call(document.querySelectorAll("#map .pin[data-pin]")), belegt = [], lage = {};
+    var trifft = function (a, b) { return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b; };
+    pins.forEach(function (p) {
+      p.classList.remove("eng");
+      var o = pinOrt[p.dataset.pin]; if (!o) return;
+      var pt = karte.latLngToContainerPoint(o), h = p.classList.contains("leer") ? 6 : 9;
+      lage[p.dataset.pin] = { x: pt.x, y: pt.y, h: h };
+      belegt.push({ p: p, l: pt.x - h, r: pt.x + h, t: pt.y - h, b: pt.y + h });
+    });
     pins.sort(function (a, b) { return b.classList.contains("aktiv") - a.classList.contains("aktiv"); }).forEach(function (p) {
-      var s = p.querySelector("span"), r = s.getBoundingClientRect();
-      if (!r.width) return; // grauer Punkt ohne Namen
-      if (belegt.some(function (x) { return x.p !== p && trifft(r, x.r); })) p.classList.add("eng");
-      else belegt.push({ p: p, r: r });
+      var s = p.querySelector("span"), w = s.offsetWidth, m = lage[p.dataset.pin];
+      if (!w || !m) return; // grauer Punkt ohne Namen
+      var r = { p: p, l: m.x + m.h + 2, r: m.x + m.h + 5 + w + 3, t: m.y - s.offsetHeight / 2 - 3, b: m.y + s.offsetHeight / 2 + 3 };
+      if (!p.classList.contains("aktiv") && belegt.some(function (x) { return x.p !== p && trifft(r, x); })) p.classList.add("eng");
+      else belegt.push(r);
     });
   }
   function waehleKantine(id) {
