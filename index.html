@@ -1172,18 +1172,19 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var w = kartenWahl && k[kartenWahl];
       if (w) karte.setView([w.lat, w.lon], 15); // Detailseite: Ausschnitt um die gewählte Kantine
       else if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
-      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Kleine graue Punkte haben kein Gericht in der Auswahl. Wo Namen sich überdecken würden, steht nur der Punkt, beim Hineinzoomen erscheinen sie. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
+      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Kleine graue Punkte haben kein Gericht in der Auswahl. Weit herausgezoomt und wo Namen sich überdecken würden, steht nur der Punkt. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
       filtereListe();
       entzerre();
     }).catch(function (e) { $("mapnote").textContent = e.message + ". Bitte später noch einmal versuchen."; });
   }
   // Namen nur zeigen, wo sie keinen anderen Namen und keinen anderen Punkt verdecken; die gewählte Kantine zuerst.
   // Gerechnet wird mit den Kartenkoordinaten der Punkte, nicht mit der Lage im Dokument: die stimmt während des Zoomens nicht.
-  var pinOrt = {};
+  var pinOrt = {}, NAMEN_AB_ZOOM = 12; // Zoomstufe der Stadtansicht; darunter stehen keine Namen an den Punkten
   function entzerre() {
     if (!karte) return;
     var pins = Array.prototype.slice.call(document.querySelectorAll("#map .pin[data-pin]")), belegt = [], lage = {};
     var trifft = function (a, b) { return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b; };
+    var weit = karte.getZoom() < NAMEN_AB_ZOOM; // weit herausgezoomt: nur Punkte, außer der gewählten Kantine
     pins.forEach(function (p) {
       p.classList.remove("eng");
       var o = pinOrt[p.dataset.pin]; if (!o) return;
@@ -1195,7 +1196,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var s = p.querySelector("span"), w = s.offsetWidth, m = lage[p.dataset.pin];
       if (!w || !m) return; // grauer Punkt ohne Namen
       var r = { p: p, l: m.x + m.h + 2, r: m.x + m.h + 5 + w + 3, t: m.y - s.offsetHeight / 2 - 3, b: m.y + s.offsetHeight / 2 + 3 };
-      if (!p.classList.contains("aktiv") && belegt.some(function (x) { return x.p !== p && trifft(r, x); })) p.classList.add("eng");
+      if (!p.classList.contains("aktiv") && (weit || belegt.some(function (x) { return x.p !== p && trifft(r, x); }))) p.classList.add("eng");
       else belegt.push(r);
     });
   }
