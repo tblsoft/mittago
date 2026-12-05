@@ -428,7 +428,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       </div>
       <div class="tools">
         <label>Sortieren <select id="sort"><option value="">Standard</option><option value="preis">Günstigste zuerst</option><option value="name">Name A–Z</option></select></label>
-        <label class="check" title="Blendet für heute die Kantinen aus, die laut Öffnungszeiten gerade geschlossen haben. Kantinen ohne bekannte Zeiten bleiben stehen."><input type="checkbox" id="offen"> Jetzt geöffnet</label>
+        <label class="check" title="Zeigt nur Gerichte von heute aus Kantinen, die laut Öffnungszeiten gerade geöffnet haben. Kantinen ohne bekannte Zeiten bleiben stehen."><input type="checkbox" id="offen"> Jetzt geöffnet</label>
       </div>
       <div id="mapwrap" hidden><div id="map" role="region" aria-label="Karte der Kantinen"></div><p class="map-note" id="mapnote"></p></div>
       <main id="list" aria-live="polite"></main>
@@ -641,14 +641,15 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function fmtDay(s) { var p = s.split("-"); return p[2] + "." + p[1] + "."; }
   function preisVon(d) { var p = d[GRUPPEN[state.gruppe]]; if (p == null) p = d.preis; return typeof p === "number" && p > 0 ? p : null; }
-  // "Jetzt geöffnet": blendet für heute die Kantinen aus, die laut Öffnungszeiten gerade zu haben.
-  // Kantinen ohne bekannte Zeiten und andere Tage bleiben stehen.
+  // "Jetzt geöffnet": zeigt nur Gerichte von heute aus Kantinen, die laut Öffnungszeiten gerade geöffnet haben.
+  // Andere Tage fallen weg (dort ist jetzt nichts offen); Kantinen ohne bekannte Zeiten bleiben für heute stehen.
   function nurOffene(docs) {
     if (!state.offen) return docs;
     var j = new Date(), heute = j.getFullYear() + "-" + ("0" + (j.getMonth() + 1)).slice(-2) + "-" + ("0" + j.getDate()).slice(-2), n = j.getHours() * 60 + j.getMinutes();
     var min = function (t) { var x = t.split(":"); return +x[0] * 60 + +x[1]; };
     return docs.filter(function (d) {
-      if (d.tag !== heute || !d.oeffnungszeiten) return true;
+      if (d.tag !== heute) return false;
+      if (!d.oeffnungszeiten) return true;
       return !!d.offen_von && n >= min(d.offen_von) && n < min(d.offen_bis);
     });
   }
@@ -1173,7 +1174,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var w = kartenWahl && k[kartenWahl];
       if (w) karte.setView([w.lat, w.lon], 15); // Detailseite: Ausschnitt um die gewählte Kantine
       else if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
-      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Kleine graue Punkte haben kein Gericht in der Auswahl. Weit herausgezoomt und wo Namen sich überdecken würden, steht nur der Punkt. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
+      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Kleine graue Punkte haben kein Gericht in der Auswahl. Weit herausgezoomt und wo Namen sich überdecken würden, steht nur der Punkt. Punkt antippen, um die Gerichte zu sehen." : (state.offen ? "Gerade hat keine Kantine der Auswahl geöffnet." : "Keine Kantine passt zur Auswahl.");
       filtereListe();
       entzerre();
     }).catch(function (e) { $("mapnote").textContent = e.message + ". Bitte später noch einmal versuchen."; });
