@@ -286,6 +286,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .more-btn { font: inherit; font-size: 0.85rem; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 4px 0; justify-self: start; }
 .results-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .results-head .status { flex: 1; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 8px 0 12px; color: var(--muted); font-size: 0.86rem; }
+.tools label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.tools select { font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.tools input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 .view { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
 .view button { font: inherit; font-weight: 600; font-size: 0.88rem; border: 0; background: none; color: var(--muted); padding: 6px 13px; cursor: pointer; }
 .view button[aria-pressed="true"] { background: var(--accent); color: #fff; }
@@ -382,6 +386,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         <div class="status" id="status" role="status">Speisepläne werden geladen …</div>
         <div class="view" role="group" aria-label="Ansicht"><button type="button" id="vlist" aria-pressed="true">Liste</button><button type="button" id="vmap" aria-pressed="false">Karte</button></div>
         <button type="button" class="filter-btn" id="openside">Filter<span class="badge" id="nfilter" hidden></span></button>
+      </div>
+      <div class="tools">
+        <label>Sortieren <select id="sort"><option value="">Standard</option><option value="preis">Günstigste zuerst</option><option value="name">Name A–Z</option></select></label>
+        <label class="check" title="Blendet für heute die Kantinen aus, die laut Öffnungszeiten gerade geschlossen haben. Kantinen ohne bekannte Zeiten bleiben stehen."><input type="checkbox" id="offen"> Jetzt geöffnet</label>
       </div>
       <div id="mapwrap" hidden><div id="map" role="region" aria-label="Karte der Kantinen"></div><p class="map-note" id="mapnote"></p></div>
       <main id="list" aria-live="polite"></main>
@@ -579,6 +587,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     day: null, defaultDay: null, urlDay: null, tage: [], seq: 0, q: "",
     gruppe: "gast", merkmale: [], ohne: [], zutaten: [], typ: [], kantinen: [],
     preis: null, kcal: null, // [von, bis] als Stufen-Untergrenzen; null = alles
+    sort: "", offen: false, // sort: "" (Standard), "preis" oder "name"; offen: heute geschlossene Kantinen ausblenden
     ort: null, radius: 1, here: null // ort: Orts-id oder "standort"; here: [lat, lon] des Mittelpunkts
   };
 
@@ -586,6 +595,18 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function fmtDay(s) { var p = s.split("-"); return p[2] + "." + p[1] + "."; }
+  function preisVon(d) { var p = d[GRUPPEN[state.gruppe]]; if (p == null) p = d.preis; return typeof p === "number" && p > 0 ? p : null; }
+  // "Jetzt geöffnet": blendet für heute die Kantinen aus, die laut Öffnungszeiten gerade zu haben.
+  // Kantinen ohne bekannte Zeiten und andere Tage bleiben stehen.
+  function nurOffene(docs) {
+    if (!state.offen) return docs;
+    var j = new Date(), heute = j.getFullYear() + "-" + ("0" + (j.getMonth() + 1)).slice(-2) + "-" + ("0" + j.getDate()).slice(-2), n = j.getHours() * 60 + j.getMinutes();
+    var min = function (t) { var x = t.split(":"); return +x[0] * 60 + +x[1]; };
+    return docs.filter(function (d) {
+      if (d.tag !== heute || !d.oeffnungszeiten) return true;
+      return !!d.offen_von && n >= min(d.offen_von) && n < min(d.offen_bis);
+    });
+  }
   // Öffnungszeit des Tages; für heute zusätzlich, ob gerade geöffnet ist
   function zeitHtml(k) {
     if (!k.oeffnungszeiten) return "";
@@ -618,7 +639,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   // ---- Zustand: URL (Lesezeichen) vor Browser-Speicher ----------------------
   (function readState() {
     var p = new URLSearchParams(location.search);
-    var keys = ["art", "k", "q", "tag", "ohne", "z", "typ", "preis", "kcal", "gruppe", "ort", "r"];
+    var keys = ["art", "k", "q", "tag", "ohne", "z", "typ", "preis", "kcal", "gruppe", "ort", "r", "sort", "offen"];
     var hatUrl = keys.some(function (k) { return p.has(k); });
     var saved = {};
     if (!hatUrl) { try { saved = JSON.parse(localStorage.getItem("mittago.state") || "{}") || {}; } catch (e) { saved = {}; } }
@@ -636,6 +657,9 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     var ort = hatUrl ? p.get("ort") : saved.ort, r = parseFloat(hatUrl ? p.get("r") : saved.r);
     if (ort && (ort === "standort" || ortById(ort))) state.ort = ort;
     if (RADIEN.indexOf(r) >= 0) state.radius = r;
+    var so = hatUrl ? p.get("sort") : saved.sort;
+    if (so === "preis" || so === "name") state.sort = so;
+    state.offen = hatUrl ? p.get("offen") === "1" : !!saved.offen;
   })();
 
   function rangeStr(r) { return r ? r[0] + "-" + r[1] : null; }
@@ -653,13 +677,15 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     if (state.kcal) p.set("kcal", rangeStr(state.kcal));
     if (state.gruppe !== "gast") p.set("gruppe", state.gruppe);
     if (state.ort) { p.set("ort", state.ort); p.set("r", String(state.radius)); }
+    if (state.sort) p.set("sort", state.sort);
+    if (state.offen) p.set("offen", "1");
     var qs = p.toString();
     history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
     try {
       localStorage.setItem("mittago.state", JSON.stringify({
         art: state.merkmale, ohne: state.ohne, z: state.zutaten, typ: state.typ,
         k: state.kantinen.map(kantineId).filter(Boolean), gruppe: state.gruppe,
-        preis: rangeStr(state.preis), kcal: rangeStr(state.kcal),
+        preis: rangeStr(state.preis), kcal: rangeStr(state.kcal), sort: state.sort, offen: state.offen,
         ort: state.ort === "standort" ? null : state.ort, r: state.radius // eigener Standort wird nicht gespeichert
       }));
     } catch (e) {}
@@ -961,12 +987,21 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     var g = {}, meta = {}, out = "";
     items.forEach(function (d) { (g[d.kantine_id] = g[d.kantine_id] || []).push(d); meta[d.kantine_id] = d; });
     var dist = function (id) { var k = meta[id]; return state.here && k.lat != null ? km(state.here[0], state.here[1], k.lat, k.lon) : null; };
+    var billig = {}, billigstes = function (id) { // günstigstes Gericht der Kantine, ohne Preis ans Ende
+      if (billig[id] == null) { billig[id] = Infinity; g[id].forEach(function (x) { var p = istGericht(x) ? preisVon(x) : null; if (p != null && p < billig[id]) billig[id] = p; }); }
+      return billig[id];
+    };
     Object.keys(g).sort(function (a, b) {
       var da = dist(a), db = dist(b);
+      if (state.sort === "preis" && billigstes(a) !== billigstes(b)) return billigstes(a) - billigstes(b);
+      if (state.sort === "name") return String(meta[a].kantine).localeCompare(String(meta[b].kantine), "de");
       return da != null && db != null ? da - db : ORDER.indexOf(a) - ORDER.indexOf(b);
     }).forEach(function (id) {
       var k = meta[id], d = dist(id);
-      g[id].sort(function (a, b) { return a.id.localeCompare(b.id, "de", { numeric: true }); });
+      g[id].sort(function (a, b) {
+        if (state.sort === "preis") { var pa = preisVon(a), pb = preisVon(b); if (pa !== pb) return (pa == null ? Infinity : pa) - (pb == null ? Infinity : pb); }
+        return a.id.localeCompare(b.id, "de", { numeric: true });
+      });
       var attr = ' target="_blank" rel="noopener" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '"';
       var planText = k.status === "nur-link" ? "Zur Seite des Lokals" : "Original-Speiseplan";
       var link = k.quelle ? '<a href="' + esc(k.quelle) + '"' + attr + ' title="' + planText + '" aria-label="' + planText + ": " + esc(k.kantine) + '">' + ICON_PLAN + "</a>" : "";
@@ -990,19 +1025,21 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   var last = null;
   function renderList(r) {
     last = r;
-    var html = "";
+    var html = "", docs = nurOffene(r.docs), versteckt = r.docs.length - docs.length;
     if (state.day === "alle") {
       var byDay = {};
-      r.docs.forEach(function (d) { (byDay[d.tag] = byDay[d.tag] || []).push(d); });
+      docs.forEach(function (d) { (byDay[d.tag] = byDay[d.tag] || []).push(d); });
       Object.keys(byDay).sort().forEach(function (s) {
         var d = new Date(s + "T12:00:00");
         html += '<h3 class="day-title">' + TAGE[d.getDay()] + ", " + fmtDay(s) + "</h3>" + group(byDay[s]);
       });
-    } else html = group(r.docs);
-    if (!r.docs.length) html = '<div class="empty">' + (state.q ? "Nichts gefunden für „" + esc(state.q) + "“. " : "Für diese Auswahl gibt es kein Gericht. ") + "Filter lockern oder zurücksetzen." + (state.q && state.day !== "alle" ? ' <button type="button" class="day" data-day="alle" style="margin-left:6px">In der ganzen Woche suchen</button>' : "") + "</div>";
+    } else html = group(docs);
+    if (!docs.length) html = '<div class="empty">' + (state.q ? "Nichts gefunden für „" + esc(state.q) + "“. " : "Für diese Auswahl gibt es kein Gericht. ") + "Filter lockern oder zurücksetzen." + (state.q && state.day !== "alle" ? ' <button type="button" class="day" data-day="alle" style="margin-left:6px">In der ganzen Woche suchen</button>' : "") + "</div>";
+    if (!docs.length && versteckt) html = '<div class="empty">Gerade hat keine Kantine der Auswahl geöffnet. Den Schalter „Jetzt geöffnet“ ausschalten, um alle zu sehen.</div>';
     $("status").className = "status";
-    var echte = r.docs.filter(istGericht), gesamt = echte.length >= r.total ? preisSpanne(echte) : ""; // nur wenn alle Treffer geladen sind
-    $("status").textContent = (state.q ? r.total + " Treffer für „" + state.q + "“" : (r.total ? r.total + " Gerichte" : "")) + (gesamt && r.total > 1 ? " · " + gesamt : "");
+    var alleGeladen = r.docs.filter(istGericht).length >= r.total, echte = docs.filter(istGericht);
+    var gesamt = alleGeladen ? preisSpanne(echte) : "", anzahl = versteckt && alleGeladen ? echte.length : r.total; // nur wenn alle Treffer geladen sind
+    $("status").textContent = (state.q ? anzahl + " Treffer für „" + state.q + "“" : (anzahl ? anzahl + " Gerichte" : (versteckt ? "Gerade hat keine Kantine der Auswahl geöffnet" : ""))) + (gesamt && anzahl > 1 ? " · " + gesamt : "");
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
     $("list").innerHTML = '<div style="display:grid;gap:14px">' + html + "</div>";
     if (ansicht === "karte") zeichneKarte();
@@ -1051,7 +1088,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       }
       marker.clearLayers();
       var k = {}, punkte = [];
-      last.docs.forEach(function (d) {
+      nurOffene(last.docs).forEach(function (d) {
         if (d.lat == null || d.lon == null || !d.kantine_id) return;
         var x = k[d.kantine_id] = k[d.kantine_id] || { id: d.kantine_id, name: d.kantine, adresse: d.adresse, lat: d.lat, lon: d.lon, n: 0, docs: [] };
         if (istGericht(d)) { x.n++; x.docs.push(d); }
@@ -1092,6 +1129,9 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
+  $("sort").value = state.sort; $("offen").checked = state.offen;
+  $("sort").addEventListener("change", function () { state.sort = this.value; writeState(); if (last) renderList(last); });
+  $("offen").addEventListener("change", function () { state.offen = this.checked; writeState(); if (last) renderList(last); });
   document.addEventListener("click", function (ev) {
     var t = ev.target;
     var ib = t.closest && t.closest("button[data-info]");
