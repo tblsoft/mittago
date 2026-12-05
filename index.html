@@ -577,6 +577,19 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function fmtDay(s) { var p = s.split("-"); return p[2] + "." + p[1] + "."; }
+  // Durchschnitt, kleinster und größter Preis einer Liste von Gerichten (für die gewählte Preisgruppe)
+  function preisSpanne(docs) {
+    var ps = [];
+    docs.forEach(function (d) {
+      if (d.dokumenttyp && d.dokumenttyp !== "gericht") return;
+      var p = d[GRUPPEN[state.gruppe]]; if (p == null) p = d.preis;
+      if (typeof p === "number" && p > 0) ps.push(p);
+    });
+    if (!ps.length) return "";
+    var min = Math.min.apply(null, ps), max = Math.max.apply(null, ps), avg = ps.reduce(function (a, b) { return a + b; }, 0) / ps.length;
+    if (min === max) return (ps.length > 1 ? "alle " : "") + euro(min);
+    return "Ø " + euro(avg) + " · " + euro(min) + " bis " + euro(max);
+  }
   function euro(n) { return n == null ? "" : n.toFixed(2).replace(".", ",") + " €"; }
   function parseRange(v) { if (!v) return null; var p = v.split("-").map(Number); return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) ? p : null; }
 
@@ -938,6 +951,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       // Karte: Ziel ist nur der Punkt der Kantine, nie der eigene Standort
       var karte = k.lat != null && k.lon != null ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '"' + attr + ' data-ziel="karte" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen: ' + esc(k.kantine) + '">' + ICON_KARTE + "</a>" : "";
       var where = '<span class="where">' + (d != null ? '<b>' + fmtKm(d) + "</b> · " : "") + esc(k.adresse || "") + "</span>";
+      var spanne = preisSpanne(g[id]);
+      if (spanne) where += '<span class="where preise" title="Durchschnitt, günstigstes und teuerstes Gericht dieser Kantine in der Auswahl">' + spanne + "</span>";
       out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + '</div><div class="tray-links">' + karte + link + "</div></div>" + g[id].map(dishHtml).join("") + "</section>";
     });
     return out;
@@ -956,7 +971,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     } else html = group(r.docs);
     if (!r.docs.length) html = '<div class="empty">' + (state.q ? "Nichts gefunden für „" + esc(state.q) + "“. " : "Für diese Auswahl gibt es kein Gericht. ") + "Filter lockern oder zurücksetzen." + (state.q && state.day !== "alle" ? ' <button type="button" class="day" data-day="alle" style="margin-left:6px">In der ganzen Woche suchen</button>' : "") + "</div>";
     $("status").className = "status";
-    $("status").textContent = state.q ? r.total + " Treffer für „" + state.q + "“" : (r.total ? r.total + " Gerichte" : "");
+    var echte = r.docs.filter(istGericht), gesamt = echte.length >= r.total ? preisSpanne(echte) : ""; // nur wenn alle Treffer geladen sind
+    $("status").textContent = (state.q ? r.total + " Treffer für „" + state.q + "“" : (r.total ? r.total + " Gerichte" : "")) + (gesamt && r.total > 1 ? " · " + gesamt : "");
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
     $("list").innerHTML = '<div style="display:grid;gap:14px">' + html + "</div>";
     if (ansicht === "karte") zeichneKarte();
@@ -1007,15 +1023,15 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var k = {}, punkte = [];
       last.docs.forEach(function (d) {
         if (d.lat == null || d.lon == null || !d.kantine_id) return;
-        var x = k[d.kantine_id] = k[d.kantine_id] || { id: d.kantine_id, name: d.kantine, adresse: d.adresse, lat: d.lat, lon: d.lon, n: 0 };
-        if (istGericht(d)) x.n++;
+        var x = k[d.kantine_id] = k[d.kantine_id] || { id: d.kantine_id, name: d.kantine, adresse: d.adresse, lat: d.lat, lon: d.lon, n: 0, docs: [] };
+        if (istGericht(d)) { x.n++; x.docs.push(d); }
       });
       if (kartenWahl && !k[kartenWahl]) kartenWahl = null; // passt nicht mehr zur Auswahl
       Object.keys(k).forEach(function (id) {
         var x = k[id], text = x.n ? x.n + (x.n === 1 ? " Gericht" : " Gerichte") + " in der Auswahl" : "kein Speiseplan in der Auswahl";
         var m = L.marker([x.lat, x.lon], { title: x.name, alt: x.name + ", " + text,
           icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + (id === kartenWahl ? " aktiv" : "") + '" data-pin="' + esc(id) + '">' + (x.n || "–") + "</div>", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] }) });
-        m.bindPopup('<div class="map-pop"><b>' + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + "</span></div>", { autoPan: false });
+        m.bindPopup('<div class="map-pop"><b>' + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + (x.n ? "<br>" + preisSpanne(x.docs) : "") + "</span></div>", { autoPan: false });
         m.on("click", function () { waehleKantine(id); });
         m.addTo(marker); punkte.push([x.lat, x.lon]);
       });
