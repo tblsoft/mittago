@@ -141,6 +141,10 @@ h1 span { color: var(--accent); }
 .tray-head h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
 .tray-head a { color: var(--muted); font-size: 0.82rem; text-decoration: none; }
 .tray-head a:hover { color: var(--accent); text-decoration: underline; }
+.tray-links { display: flex; gap: 2px; margin: -6px -8px -6px 0; align-self: center; }
+.tray-links a { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; }
+.tray-links a:hover, .tray-links a:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.tray-links svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dish { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 11px 16px; border-top: 1px solid var(--line); }
 .dish .name { min-width: 0; overflow-wrap: anywhere; }
 .dish.hinweis { grid-template-columns: 1fr; color: var(--muted); font-style: italic; }
@@ -521,6 +525,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     "fisch": ["fish", "Fisch"], "gefluegel": ["bird", "Geflügel"], "schwein": ["pork", "Schwein"],
     "rind": ["beef", "Rind"], "lamm": ["beef", "Lamm"], "wild": ["beef", "Wild"], "unbekannt": ["unk", "noch offen"]
   };
+  var ICON_KARTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+  var ICON_PLAN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg>';
   var ORDER = ["tks", "sparkasse", "bergstrom", "stw-fh", "stw-uni", "stw-schlueter", "stw-leipziger", "stern", "eberhardt", "sportklinik", "melexis", "victors", "inka", "andreas-kavalier"];
   var KANTINE = {
     "tks": "Casino im Justizzentrum", "sparkasse": "Sparkasse Kantine", "bergstrom": "Kantine am Bergstrom",
@@ -911,11 +917,13 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     }).forEach(function (id) {
       var k = meta[id], d = dist(id);
       g[id].sort(function (a, b) { return a.id.localeCompare(b.id, "de", { numeric: true }); });
-      var link = k.quelle ? '<a href="' + esc(k.quelle) + '" target="_blank" rel="noopener" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '">' + (k.status === "nur-link" ? "Zur Seite des Lokals" : "Original-Speiseplan") + " ↗</a>" : "";
+      var attr = ' target="_blank" rel="noopener" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '"';
+      var planText = k.status === "nur-link" ? "Zur Seite des Lokals" : "Original-Speiseplan";
+      var link = k.quelle ? '<a href="' + esc(k.quelle) + '"' + attr + ' title="' + planText + '" aria-label="' + planText + ": " + esc(k.kantine) + '">' + ICON_PLAN + "</a>" : "";
       // Karte: Ziel ist nur der Punkt der Kantine, nie der eigene Standort
-      var karte = k.lat != null && k.lon != null ? ' · <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '" target="_blank" rel="noopener" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '" data-ziel="karte">Karte ↗</a>' : "";
-      var where = '<span class="where">' + (d != null ? '<b>' + fmtKm(d) + "</b> · " : "") + esc(k.adresse || "") + karte + "</span>";
-      out += '<section class="tray"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + "</div>" + link + "</div>" + g[id].map(dishHtml).join("") + "</section>";
+      var karte = k.lat != null && k.lon != null ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '"' + attr + ' data-ziel="karte" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen: ' + esc(k.kantine) + '">' + ICON_KARTE + "</a>" : "";
+      var where = '<span class="where">' + (d != null ? '<b>' + fmtKm(d) + "</b> · " : "") + esc(k.adresse || "") + "</span>";
+      out += '<section class="tray"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + '</div><div class="tray-links">' + karte + link + "</div></div>" + g[id].map(dishHtml).join("") + "</section>";
     });
     return out;
   }
