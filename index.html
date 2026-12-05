@@ -292,10 +292,11 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .map-note { color: var(--muted); font-size: 0.8rem; margin: -6px 0 14px; }
 .pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 13px/1 var(--font-body, system-ui, sans-serif); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .pin.leer { background: #7a7a7a; }
+.pin.aktiv { outline: 3px solid var(--ink); outline-offset: 2px; }
 .pin.ich { width: 16px; height: 16px; background: #2a6fdb; }
 .map-pop b { display: block; font-size: 0.95rem; }
 .map-pop span { display: block; color: #555; font-size: 0.82rem; margin: 2px 0 6px; }
-.map-pop button { font: inherit; font-size: 0.85rem; font-weight: 600; border: 0; border-radius: 999px; background: #222; color: #fff; padding: 5px 12px; cursor: pointer; }
+.map-pop span { margin-bottom: 0; }
 .filter-btn { display: none; font: inherit; font-weight: 600; font-size: 0.92rem; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .icon-btn { font: inherit; font-size: 1.5rem; line-height: 1; border: 0; background: none; color: var(--muted); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
 .show-btn { width: 100%; font: inherit; font-weight: 600; border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: 12px; cursor: pointer; }
@@ -959,12 +960,28 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
     $("list").innerHTML = '<div style="display:grid;gap:14px">' + html + "</div>";
     if (ansicht === "karte") zeichneKarte();
+    filtereListe();
   }
 
   // ---- Karte ---------------------------------------------------------------------
   // Leaflet und die Kacheln (OpenStreetMap) werden erst beim ersten Klick auf "Karte" geladen.
   // Der Ausschnitt richtet sich immer nach den Kantinen, nie nach dem eigenen Standort.
-  var ansicht = "liste", karte = null, marker = null, leafletLaedt = null;
+  var ansicht = "liste", karte = null, marker = null, leafletLaedt = null, kartenWahl = null;
+  // In der Kartenansicht steht unter der Karte nur die angeklickte Kantine mit ihren Gerichten
+  function filtereListe() {
+    var liste = $("list"), kinder = liste.firstElementChild ? liste.firstElementChild.children : [], da = false, titel = null;
+    for (var i = 0; i < kinder.length; i++) {
+      var el = kinder[i];
+      if (el.classList.contains("tray")) {
+        var zeigen = ansicht !== "karte" || el.dataset.k === kartenWahl;
+        el.hidden = !zeigen;
+        if (zeigen) { da = true; if (titel) titel.hidden = false; }
+      } else if (ansicht === "karte") { el.hidden = true; if (el.classList.contains("day-title")) titel = el; }
+      else el.hidden = false;
+    }
+    liste.hidden = ansicht === "karte" && !da;
+    return da;
+  }
   var LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
   function ladeLeaflet() {
     if (leafletLaedt) return leafletLaedt;
@@ -993,23 +1010,35 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         var x = k[d.kantine_id] = k[d.kantine_id] || { id: d.kantine_id, name: d.kantine, adresse: d.adresse, lat: d.lat, lon: d.lon, n: 0 };
         if (istGericht(d)) x.n++;
       });
+      if (kartenWahl && !k[kartenWahl]) kartenWahl = null; // passt nicht mehr zur Auswahl
       Object.keys(k).forEach(function (id) {
         var x = k[id], text = x.n ? x.n + (x.n === 1 ? " Gericht" : " Gerichte") + " in der Auswahl" : "kein Speiseplan in der Auswahl";
         var m = L.marker([x.lat, x.lon], { title: x.name, alt: x.name + ", " + text,
-          icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + '">' + (x.n || "–") + "</div>", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] }) });
-        m.bindPopup('<div class="map-pop"><b>' + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + '</span><button type="button" data-zeige="' + esc(id) + '">In der Liste zeigen</button></div>');
+          icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + (id === kartenWahl ? " aktiv" : "") + '" data-pin="' + esc(id) + '">' + (x.n || "–") + "</div>", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] }) });
+        m.bindPopup('<div class="map-pop"><b>' + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + "</span></div>", { autoPan: false });
+        m.on("click", function () { waehleKantine(id); });
         m.addTo(marker); punkte.push([x.lat, x.lon]);
       });
       if (state.here) L.marker(state.here, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="pin ich"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(marker);
       karte.invalidateSize();
       if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
-      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine" : " Kantinen") + " passen zur Auswahl. Die Zahl im Punkt ist die Anzahl der Gerichte." : "Keine Kantine passt zur Auswahl.";
+      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Die Zahl im Punkt ist die Anzahl der Gerichte. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
+      filtereListe();
     }).catch(function (e) { $("mapnote").textContent = e.message + ". Bitte später noch einmal versuchen."; });
+  }
+  function waehleKantine(id) {
+    kartenWahl = id;
+    Array.prototype.forEach.call(document.querySelectorAll("#map .pin"), function (p) { p.classList.toggle("aktiv", p.dataset.pin === id); });
+    if (filtereListe()) {
+      var r = $("list").getBoundingClientRect();
+      if (r.top > window.innerHeight - 120) $("list").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   }
   function setzeAnsicht(a, zuKantine) {
     ansicht = a;
     $("vlist").setAttribute("aria-pressed", a === "liste"); $("vmap").setAttribute("aria-pressed", a === "karte");
-    $("mapwrap").hidden = a !== "karte"; $("list").hidden = a === "karte";
+    $("mapwrap").hidden = a !== "karte";
+    filtereListe();
     if (a === "karte") { zeichneKarte(); track.send("showMap", { attributes: { ansicht: "karte" }, additional: { ansicht: "karte" } }); }
     else if (zuKantine) {
       var el = null, alle = document.querySelectorAll("#list .tray");
