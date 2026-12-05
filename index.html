@@ -141,6 +141,8 @@ h1 span { color: var(--accent); }
 .tray-head h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
 .tray-head a { color: var(--muted); font-size: 0.82rem; text-decoration: none; }
 .tray-head a:hover { color: var(--accent); text-decoration: underline; }
+.tray-head h2 a { color: inherit; font-size: inherit; }
+.tray-info a { color: var(--accent); }
 .tray-links { display: flex; gap: 2px; margin: -6px -8px -6px 0; align-self: center; }
 .tray-links a, .tray-links button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0; }
 .tray-links button:hover, .tray-links button[aria-expanded="true"] { color: var(--accent); }
@@ -639,7 +641,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   // ---- Zustand: URL (Lesezeichen) vor Browser-Speicher ----------------------
   (function readState() {
     var p = new URLSearchParams(location.search);
-    var keys = ["art", "k", "q", "tag", "ohne", "z", "typ", "preis", "kcal", "gruppe", "ort", "r", "sort", "offen"];
+    var keys = ["art", "k", "q", "tag", "ohne", "z", "typ", "preis", "kcal", "gruppe", "ort", "r", "sort", "offen", "ansicht", "kantine"];
     var hatUrl = keys.some(function (k) { return p.has(k); });
     var saved = {};
     if (!hatUrl) { try { saved = JSON.parse(localStorage.getItem("mittago.state") || "{}") || {}; } catch (e) { saved = {}; } }
@@ -660,6 +662,9 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     var so = hatUrl ? p.get("sort") : saved.sort;
     if (so === "preis" || so === "name") state.sort = so;
     state.offen = hatUrl ? p.get("offen") === "1" : !!saved.offen;
+    // Detailseite einer Kantine: ?ansicht=karte&kantine=<id> öffnet die Karte mit dieser Kantine
+    state.startAnsicht = p.get("ansicht") === "karte" ? "karte" : "liste";
+    state.startKantine = /^[a-z0-9-]{1,40}$/.test(p.get("kantine") || "") ? p.get("kantine") : null;
   })();
 
   function rangeStr(r) { return r ? r[0] + "-" + r[1] : null; }
@@ -679,6 +684,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     if (state.ort) { p.set("ort", state.ort); p.set("r", String(state.radius)); }
     if (state.sort) p.set("sort", state.sort);
     if (state.offen) p.set("offen", "1");
+    if (ansicht === "karte") { p.set("ansicht", "karte"); if (kartenWahl) p.set("kantine", kartenWahl); }
     var qs = p.toString();
     history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
     try {
@@ -1006,7 +1012,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var planText = k.status === "nur-link" ? "Zur Seite des Lokals" : "Original-Speiseplan";
       var link = k.quelle ? '<a href="' + esc(k.quelle) + '"' + attr + ' title="' + planText + '" aria-label="' + planText + ": " + esc(k.kantine) + '">' + ICON_PLAN + "</a>" : "";
       // Karte: Ziel ist nur der Punkt der Kantine, nie der eigene Standort
-      var karte = k.lat != null && k.lon != null ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '"' + attr + ' data-ziel="karte" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen: ' + esc(k.kantine) + '">' + ICON_KARTE + "</a>" : "";
+      var detailUrl = "?ansicht=karte&kantine=" + encodeURIComponent(id) + (state.day && state.day !== state.defaultDay ? "&tag=" + (state.day === "alle" ? "woche" : encodeURIComponent(state.day)) : "");
+      var detail = ' href="' + esc(detailUrl) + '" data-detail="' + esc(id) + '" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '" data-ziel="detail"';
+      var karte = k.lat != null && k.lon != null ? "<a" + detail + ' title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen: ' + esc(k.kantine) + '">' + ICON_KARTE + "</a>" : "";
+      var maps = k.lat != null && k.lon != null ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '"' + attr + ' data-ziel="karte">In Google Maps öffnen ↗</a>' : "";
       // Sichtbar bleiben nur Entfernung und die Öffnungszeit des Tages; Adresse, Wochenzeiten und Preise stehen in den Details
       var zeit = zeitHtml(k), kurz = [];
       if (d != null) kurz.push("<b>" + fmtKm(d) + "</b>");
@@ -1016,9 +1025,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (k.adresse) zeilen += "<div><dt>Adresse</dt><dd>" + esc(k.adresse) + "</dd></div>";
       if (k.oeffnungszeiten) zeilen += "<div><dt>Öffnungszeiten</dt><dd>" + esc(k.oeffnungszeiten) + "</dd></div>";
       if (spanne) zeilen += "<div><dt>Preise in der Auswahl</dt><dd>" + spanne + "</dd></div>";
+      if (maps) zeilen += "<div><dt>Route</dt><dd>" + maps + "</dd></div>";
       var info = zeilen ? '<dl class="tray-info"' + (auf ? "" : " hidden") + ">" + zeilen + "</dl>" : "";
       var knopf = zeilen ? '<button type="button" data-info="' + esc(id) + '" aria-expanded="' + auf + '" title="Details: Adresse, Öffnungszeiten, Preise" aria-label="Details zu ' + esc(k.kantine) + '">' + ICON_INFO + "</button>" : "";
-      out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + '</div><div class="tray-links">' + knopf + karte + link + "</div></div>" + info + g[id].map(dishHtml).join("") + "</section>";
+      out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2>' + (k.lat != null && k.lon != null ? "<a" + detail + ' title="Kantine auf der Karte mit Details zeigen">' + esc(k.kantine) + "</a>" : esc(k.kantine)) + "</h2>" + where + '</div><div class="tray-links">' + knopf + karte + link + "</div></div>" + info + g[id].map(dishHtml).join("") + "</section>";
     });
     return out;
   }
@@ -1059,6 +1069,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         var zeigen = ansicht !== "karte" || el.dataset.k === kartenWahl;
         el.hidden = !zeigen;
         if (zeigen) { da = true; if (titel) titel.hidden = false; }
+        var dl = el.querySelector(".tray-info"), ib = el.querySelector("button[data-info]");
+        var offen = ansicht === "karte" ? zeigen : !!offenInfo[el.dataset.k]; // auf der Detailseite sind die Details aufgeklappt
+        if (dl) dl.hidden = !offen;
+        if (ib) ib.setAttribute("aria-expanded", String(offen));
       } else if (ansicht === "karte") { el.hidden = true; if (el.classList.contains("day-title")) titel = el; }
       else el.hidden = false;
     }
@@ -1104,13 +1118,15 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       });
       if (state.here) L.marker(state.here, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="pin ich"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(marker);
       karte.invalidateSize();
-      if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
+      var w = kartenWahl && k[kartenWahl];
+      if (w) karte.setView([w.lat, w.lon], 15); // Detailseite: Ausschnitt um die gewählte Kantine
+      else if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
       $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Die Zahl im Punkt ist die Anzahl der Gerichte. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
       filtereListe();
     }).catch(function (e) { $("mapnote").textContent = e.message + ". Bitte später noch einmal versuchen."; });
   }
   function waehleKantine(id) {
-    kartenWahl = id;
+    kartenWahl = id; writeState();
     Array.prototype.forEach.call(document.querySelectorAll("#map .pin"), function (p) { p.classList.toggle("aktiv", p.dataset.pin === id); });
     if (filtereListe()) {
       var r = $("list").getBoundingClientRect();
@@ -1121,6 +1137,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     ansicht = a;
     $("vlist").setAttribute("aria-pressed", a === "liste"); $("vmap").setAttribute("aria-pressed", a === "karte");
     $("mapwrap").hidden = a !== "karte";
+    writeState();
     filtereListe();
     if (a === "karte") { zeichneKarte(); track.send("showMap", { attributes: { ansicht: "karte" }, additional: { ansicht: "karte" } }); }
     else if (zuKantine) {
@@ -1129,6 +1146,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
+  if (state.startKantine) kartenWahl = state.startKantine;
+  if (state.startAnsicht === "karte") setzeAnsicht("karte");
   $("sort").value = state.sort; $("offen").checked = state.offen;
   $("sort").addEventListener("change", function () { state.sort = this.value; writeState(); if (last) renderList(last); });
   $("offen").addEventListener("change", function () { state.offen = this.checked; writeState(); if (last) renderList(last); });
@@ -1145,7 +1164,14 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       });
       return;
     }
-    if (t.id === "vlist") setzeAnsicht("liste");
+    var dt = t.closest && t.closest("a[data-detail]");
+    if (dt && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && ev.button === 0) { // Name oder Kartensymbol einer Kantine: Detailseite
+      ev.preventDefault();
+      kartenWahl = dt.dataset.detail; setzeAnsicht("karte");
+      $("status").scrollIntoView({ block: "start" });
+      return;
+    }
+    if (t.id === "vlist") setzeAnsicht("liste", kartenWahl);
     else if (t.id === "vmap") setzeAnsicht("karte");
     else if (t.dataset && t.dataset.zeige) setzeAnsicht("liste", t.dataset.zeige);
   });
