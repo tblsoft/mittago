@@ -145,9 +145,6 @@ h1 span { color: var(--accent); }
 .tray-head a { color: var(--muted); font-size: 0.82rem; text-decoration: none; }
 .tray-head a:hover { color: var(--accent); text-decoration: underline; }
 .tray-head h2 a { color: inherit; font-size: inherit; }
-.tray-head h2 .nr { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; margin-right: 8px; border-radius: 999px; background: var(--accent); color: #fff; font: 700 12px/1 var(--font-body); vertical-align: 2px; box-sizing: border-box; }
-.tray-head h2 .nr[hidden] { display: none; }
-.tray-head h2 .nr.leer { background: #7a7a7a; }
 .tray-info a { color: var(--accent); }
 .linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 .tray-links button[data-kherz][aria-pressed="true"] { color: var(--accent); }
@@ -331,10 +328,15 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .view button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 #map { height: min(68vh, 560px); min-height: 320px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); margin-bottom: 14px; z-index: 0; }
 .map-note { color: var(--muted); font-size: 0.8rem; margin: -6px 0 14px; }
-.pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 13px/1 var(--font-body, system-ui, sans-serif); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
-.pin.leer { background: #7a7a7a; }
-.pin.aktiv { outline: 3px solid var(--ink); outline-offset: 2px; }
-.pin.ich { width: 16px; height: 16px; background: #2a6fdb; }
+.pin { position: absolute; left: -9px; top: -9px; display: flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; }
+.pin i { flex: none; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.pin span { padding: 2px 7px; border-radius: 999px; background: #fff; color: #1a1a1a; font: 700 12px/1.3 var(--font-body, system-ui, sans-serif); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.pin.leer { left: -6px; top: -6px; }
+.pin.leer i { width: 12px; height: 12px; background: #7a7a7a; }
+.pin.leer:not(.aktiv) span { display: none; }
+.pin.aktiv i { outline: 3px solid #1a1a1a; outline-offset: 1px; }
+.pin.aktiv span { background: #1a1a1a; color: #fff; }
+.pin-ich { width: 16px; height: 16px; border-radius: 50%; background: #2a6fdb; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
 .map-pop b { display: block; font-size: 0.95rem; }
 .map-pop span { display: block; color: #555; font-size: 0.82rem; margin: 2px 0 6px; }
 .map-pop span { margin-bottom: 0; }
@@ -1074,7 +1076,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var herz = '<button type="button" data-kherz="' + esc(id) + '" aria-pressed="' + mag + '" title="' + (mag ? "Kantine gefällt mir (Markierung entfernen)" : "Kantine gefällt mir") + '" aria-label="Kantine gefällt mir: ' + esc(k.kantine) + '">' + ICON_HERZ + "</button>";
       var info = zeilen ? '<dl class="tray-info"' + (auf ? "" : " hidden") + ">" + zeilen + "</dl>" : "";
       var knopf = zeilen ? '<button type="button" data-info="' + esc(id) + '" aria-expanded="' + auf + '" title="Details: Adresse, Öffnungszeiten, Preise" aria-label="Details zu ' + esc(k.kantine) + '">' + ICON_INFO + "</button>" : "";
-      out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2><span class="nr" hidden></span>' + (k.lat != null && k.lon != null ? "<a" + detail + ' title="Kantine auf der Karte mit Details zeigen">' + esc(k.kantine) + "</a>" : esc(k.kantine)) + "</h2>" + where + '</div><div class="tray-links">' + herz + knopf + karte + link + fahne + "</div></div>" + info + g[id].map(dishHtml).join("") + "</section>";
+      out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2>' + (k.lat != null && k.lon != null ? "<a" + detail + ' title="Kantine auf der Karte mit Details zeigen">' + esc(k.kantine) + "</a>" : esc(k.kantine)) + "</h2>" + where + '</div><div class="tray-links">' + herz + knopf + karte + link + fahne + "</div></div>" + info + g[id].map(dishHtml).join("") + "</section>";
     });
     return out;
   }
@@ -1098,7 +1100,6 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     $("status").textContent = (state.q ? anzahl + " Treffer für „" + state.q + "“" : (anzahl ? anzahl + " Gerichte" : (versteckt ? "Gerade hat keine Kantine der Auswahl geöffnet" : ""))) + (gesamt && anzahl > 1 ? " · " + gesamt : "");
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
     $("list").innerHTML = '<div style="display:grid;gap:14px">' + html + "</div>";
-    nummeriere();
     if (ansicht === "karte") zeichneKarte();
     filtereListe();
   }
@@ -1107,20 +1108,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   // Leaflet und die Kacheln (OpenStreetMap) werden erst beim ersten Klick auf "Karte" geladen.
   // Der Ausschnitt richtet sich immer nach den Kantinen, nie nach dem eigenen Standort.
   var ansicht = "liste", karte = null, marker = null, leafletLaedt = null, kartenWahl = null;
-  // Jede Kantine bekommt die Nummer ihrer Position in der Liste; dieselbe Nummer steht im Punkt auf der Karte
-  var kantinenNr = {};
-  function nummeriere() {
-    kantinenNr = {};
-    var n = 0;
-    Array.prototype.forEach.call(document.querySelectorAll("#list .tray"), function (el) {
-      var id = el.dataset.k, nr = el.querySelector(".nr");
-      if (!kantinenNr[id]) kantinenNr[id] = ++n;
-      if (!nr) return;
-      nr.hidden = false; nr.textContent = kantinenNr[id];
-      nr.title = "Nummer " + kantinenNr[id] + " in der Liste und auf der Karte";
-      nr.classList.toggle("leer", !el.querySelector(".dish:not(.hinweis)"));
-    });
-  }
+  // Am Punkt auf der Karte steht ein Kurzname; ohne Eintrag hier der volle Name der Kantine
+  var KURZ = { tks: "Justizzentrum", sparkasse: "Sparkasse", bergstrom: "Bergstrom", "stw-fh": "Mensa FH", "stw-uni": "Mensa Uni",
+    "stw-schlueter": "Schlüterstraße", "stw-leipziger": "Leipziger Straße", "andreas-kavalier": "Andreas Kavalier", eberhardt: "Eberhardt",
+    sportklinik: "Sportklinik", melexis: "Melexis", victors: "Victor's", inka: "inka", stern: "Stern" };
   // In der Kartenansicht steht unter der Karte nur die angeklickte Kantine mit ihren Gerichten
   function filtereListe() {
     var liste = $("list"), kinder = liste.firstElementChild ? liste.firstElementChild.children : [], da = false, titel = null;
@@ -1171,18 +1162,18 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (kartenWahl && !k[kartenWahl]) kartenWahl = null; // passt nicht mehr zur Auswahl
       Object.keys(k).forEach(function (id) {
         var x = k[id], text = x.n ? x.n + (x.n === 1 ? " Gericht" : " Gerichte") + " in der Auswahl" : "kein Speiseplan in der Auswahl";
-        var m = L.marker([x.lat, x.lon], { title: (kantinenNr[id] ? kantinenNr[id] + ". " : "") + x.name, alt: "Nummer " + (kantinenNr[id] || "") + ": " + x.name + ", " + text,
-          icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + (id === kartenWahl ? " aktiv" : "") + '" data-pin="' + esc(id) + '">' + (kantinenNr[id] || "") + "</div>", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] }) });
-        m.bindPopup('<div class="map-pop"><b>' + (kantinenNr[id] ? kantinenNr[id] + ". " : "") + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + (x.n ? "<br>" + preisSpanne(x.docs) : "") + "</span></div>", { autoPan: false });
+        var m = L.marker([x.lat, x.lon], { title: x.name, alt: x.name + ", " + text, zIndexOffset: x.n ? 100 : 0,
+          icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + (id === kartenWahl ? " aktiv" : "") + '" data-pin="' + esc(id) + '"><i></i><span>' + esc(KURZ[id] || x.name) + "</span></div>", iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -10] }) });
+        m.bindPopup('<div class="map-pop"><b>' + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + (x.n ? "<br>" + preisSpanne(x.docs) : "") + "</span></div>", { autoPan: false });
         m.on("click", function () { waehleKantine(id); });
         m.addTo(marker); punkte.push([x.lat, x.lon]);
       });
-      if (state.here) L.marker(state.here, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="pin ich"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(marker);
+      if (state.here) L.marker(state.here, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="pin-ich"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(marker);
       karte.invalidateSize();
       var w = kartenWahl && k[kartenWahl];
       if (w) karte.setView([w.lat, w.lon], 15); // Detailseite: Ausschnitt um die gewählte Kantine
       else if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
-      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Die Zahl im Punkt ist die Nummer der Kantine in der Liste, graue Punkte haben kein Gericht in der Auswahl. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
+      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Kleine graue Punkte ohne Namen haben kein Gericht in der Auswahl. Punkt antippen, um die Gerichte zu sehen." : "Keine Kantine passt zur Auswahl.";
       filtereListe();
     }).catch(function (e) { $("mapnote").textContent = e.message + ". Bitte später noch einmal versuchen."; });
   }
