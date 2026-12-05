@@ -284,6 +284,18 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .opt input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .more-btn { font: inherit; font-size: 0.85rem; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 4px 0; justify-self: start; }
 .results-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.results-head .status { flex: 1; }
+.view { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.view button { font: inherit; font-weight: 600; font-size: 0.88rem; border: 0; background: none; color: var(--muted); padding: 6px 13px; cursor: pointer; }
+.view button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+#map { height: min(68vh, 560px); min-height: 320px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); margin-bottom: 14px; z-index: 0; }
+.map-note { color: var(--muted); font-size: 0.8rem; margin: -6px 0 14px; }
+.pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 13px/1 var(--font-body, system-ui, sans-serif); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.pin.leer { background: #7a7a7a; }
+.pin.ich { width: 16px; height: 16px; background: #2a6fdb; }
+.map-pop b { display: block; font-size: 0.95rem; }
+.map-pop span { display: block; color: #555; font-size: 0.82rem; margin: 2px 0 6px; }
+.map-pop button { font: inherit; font-size: 0.85rem; font-weight: 600; border: 0; border-radius: 999px; background: #222; color: #fff; padding: 5px 12px; cursor: pointer; }
 .filter-btn { display: none; font: inherit; font-weight: 600; font-size: 0.92rem; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .icon-btn { font: inherit; font-size: 1.5rem; line-height: 1; border: 0; background: none; color: var(--muted); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
 .show-btn { width: 100%; font: inherit; font-weight: 600; border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: 12px; cursor: pointer; }
@@ -360,8 +372,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     <div class="results">
       <div class="results-head">
         <div class="status" id="status" role="status">Speisepläne werden geladen …</div>
+        <div class="view" role="group" aria-label="Ansicht"><button type="button" id="vlist" aria-pressed="true">Liste</button><button type="button" id="vmap" aria-pressed="false">Karte</button></div>
         <button type="button" class="filter-btn" id="openside">Filter<span class="badge" id="nfilter" hidden></span></button>
       </div>
+      <div id="mapwrap" hidden><div id="map" role="region" aria-label="Karte der Kantinen"></div><p class="map-note" id="mapnote"></p></div>
       <main id="list" aria-live="polite"></main>
     </div>
   </div>
@@ -923,7 +937,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       // Karte: Ziel ist nur der Punkt der Kantine, nie der eigene Standort
       var karte = k.lat != null && k.lon != null ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '"' + attr + ' data-ziel="karte" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen: ' + esc(k.kantine) + '">' + ICON_KARTE + "</a>" : "";
       var where = '<span class="where">' + (d != null ? '<b>' + fmtKm(d) + "</b> · " : "") + esc(k.adresse || "") + "</span>";
-      out += '<section class="tray"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + '</div><div class="tray-links">' + karte + link + "</div></div>" + g[id].map(dishHtml).join("") + "</section>";
+      out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + '</div><div class="tray-links">' + karte + link + "</div></div>" + g[id].map(dishHtml).join("") + "</section>";
     });
     return out;
   }
@@ -944,7 +958,71 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     $("status").textContent = state.q ? r.total + " Treffer für „" + state.q + "“" : (r.total ? r.total + " Gerichte" : "");
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
     $("list").innerHTML = '<div style="display:grid;gap:14px">' + html + "</div>";
+    if (ansicht === "karte") zeichneKarte();
   }
+
+  // ---- Karte ---------------------------------------------------------------------
+  // Leaflet und die Kacheln (OpenStreetMap) werden erst beim ersten Klick auf "Karte" geladen.
+  // Der Ausschnitt richtet sich immer nach den Kantinen, nie nach dem eigenen Standort.
+  var ansicht = "liste", karte = null, marker = null, leafletLaedt = null;
+  var LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
+  function ladeLeaflet() {
+    if (leafletLaedt) return leafletLaedt;
+    leafletLaedt = new Promise(function (ok, fehler) {
+      var c = document.createElement("link"); c.rel = "stylesheet"; c.href = LEAFLET + "leaflet.min.css"; document.head.appendChild(c);
+      var j = document.createElement("script"); j.src = LEAFLET + "leaflet.min.js"; j.onload = ok;
+      j.onerror = function () { leafletLaedt = null; fehler(new Error("Karte konnte nicht geladen werden")); };
+      document.head.appendChild(j);
+    });
+    return leafletLaedt;
+  }
+  function zeichneKarte() {
+    if (!last) return;
+    ladeLeaflet().then(function () {
+      var L = window.L;
+      if (!karte) {
+        karte = L.map("map", { scrollWheelZoom: false }).setView([50.978, 11.03], 13);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(karte);
+        marker = L.layerGroup().addTo(karte);
+        karte.on("click", function () { karte.scrollWheelZoom.enable(); });
+      }
+      marker.clearLayers();
+      var k = {}, punkte = [];
+      last.docs.forEach(function (d) {
+        if (d.lat == null || d.lon == null || !d.kantine_id) return;
+        var x = k[d.kantine_id] = k[d.kantine_id] || { id: d.kantine_id, name: d.kantine, adresse: d.adresse, lat: d.lat, lon: d.lon, n: 0 };
+        if (istGericht(d)) x.n++;
+      });
+      Object.keys(k).forEach(function (id) {
+        var x = k[id], text = x.n ? x.n + (x.n === 1 ? " Gericht" : " Gerichte") + " in der Auswahl" : "kein Speiseplan in der Auswahl";
+        var m = L.marker([x.lat, x.lon], { title: x.name, alt: x.name + ", " + text,
+          icon: L.divIcon({ className: "", html: '<div class="pin' + (x.n ? "" : " leer") + '">' + (x.n || "–") + "</div>", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] }) });
+        m.bindPopup('<div class="map-pop"><b>' + esc(x.name) + "</b><span>" + esc(x.adresse || "") + "<br>" + text + '</span><button type="button" data-zeige="' + esc(id) + '">In der Liste zeigen</button></div>');
+        m.addTo(marker); punkte.push([x.lat, x.lon]);
+      });
+      if (state.here) L.marker(state.here, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="pin ich"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(marker);
+      karte.invalidateSize();
+      if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
+      $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine" : " Kantinen") + " passen zur Auswahl. Die Zahl im Punkt ist die Anzahl der Gerichte." : "Keine Kantine passt zur Auswahl.";
+    }).catch(function (e) { $("mapnote").textContent = e.message + ". Bitte später noch einmal versuchen."; });
+  }
+  function setzeAnsicht(a, zuKantine) {
+    ansicht = a;
+    $("vlist").setAttribute("aria-pressed", a === "liste"); $("vmap").setAttribute("aria-pressed", a === "karte");
+    $("mapwrap").hidden = a !== "karte"; $("list").hidden = a === "karte";
+    if (a === "karte") { zeichneKarte(); track.send("showMap", { attributes: { ansicht: "karte" }, additional: { ansicht: "karte" } }); }
+    else if (zuKantine) {
+      var el = null, alle = document.querySelectorAll("#list .tray");
+      for (var i = 0; i < alle.length; i++) if (alle[i].dataset.k === zuKantine) { el = alle[i]; break; }
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (t.id === "vlist") setzeAnsicht("liste");
+    else if (t.id === "vmap") setzeAnsicht("karte");
+    else if (t.dataset && t.dataset.zeige) setzeAnsicht("liste", t.dataset.zeige);
+  });
 
   function load() {
     var my = ++state.seq;
