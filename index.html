@@ -912,7 +912,9 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var k = meta[id], d = dist(id);
       g[id].sort(function (a, b) { return a.id.localeCompare(b.id, "de", { numeric: true }); });
       var link = k.quelle ? '<a href="' + esc(k.quelle) + '" target="_blank" rel="noopener" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '">' + (k.status === "nur-link" ? "Zur Seite des Lokals" : "Original-Speiseplan") + " ↗</a>" : "";
-      var where = '<span class="where">' + (d != null ? '<b>' + fmtKm(d) + "</b> · " : "") + esc(k.adresse || "") + "</span>";
+      // Karte: Ziel ist nur der Punkt der Kantine, nie der eigene Standort
+      var karte = k.lat != null && k.lon != null ? ' · <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '" target="_blank" rel="noopener" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '" data-ziel="karte">Karte ↗</a>' : "";
+      var where = '<span class="where">' + (d != null ? '<b>' + fmtKm(d) + "</b> · " : "") + esc(k.adresse || "") + karte + "</span>";
       out += '<section class="tray"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + "</div>" + link + "</div>" + g[id].map(dishHtml).join("") + "</section>";
     });
     return out;
@@ -1135,13 +1137,13 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     if (s.val) track.send("clickFacet", { facetId: s.cfg.field, facetValue: s.val[0] + "-" + s.val[1] });
     state[s.key] = s.val; load();
   });
-  // Klick auf den Original-Speiseplan einer Kantine = Klick auf einen Treffer (erstes Gericht der Kantine)
+  // Klick auf den Original-Speiseplan oder die Karte einer Kantine = Klick auf einen Treffer (erstes Gericht der Kantine)
   document.addEventListener("click", function (ev) {
     var a = ev.target.closest && ev.target.closest("a[data-doc]");
     if (!a) return;
     var alle = document.querySelectorAll("#list .dish"), pos = 0;
     for (var i = 0; i < alle.length; i++) if (alle[i].dataset.id === a.dataset.doc) { pos = i + 1; break; }
-    track.send("clickDocument", { docId: a.dataset.doc, position: pos || 1, attributes: { kantine: a.dataset.kantine, ziel: "original-speiseplan" }, additional: { kantine: a.dataset.kantine, ziel: "original-speiseplan" } });
+    track.send("clickDocument", { docId: a.dataset.doc, position: pos || 1, attributes: { kantine: a.dataset.kantine, ziel: a.dataset.ziel || "original-speiseplan" }, additional: { kantine: a.dataset.kantine, ziel: a.dataset.ziel || "original-speiseplan" } });
   });
 
   if (!track.dnt && !track.consent()) $("consent").hidden = false; // Banner, solange noch nicht entschieden
