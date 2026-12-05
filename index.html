@@ -143,6 +143,21 @@ h1 span { color: var(--accent); }
 .tray-head a:hover { color: var(--accent); text-decoration: underline; }
 .tray-head h2 a { color: inherit; font-size: inherit; }
 .tray-info a { color: var(--accent); }
+.linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.tray-links button[data-kherz][aria-pressed="true"] { color: var(--accent); }
+.tray-links button[data-kherz][aria-pressed="true"] svg { fill: currentColor; }
+.vorschlag { color: var(--muted); font-size: 0.88rem; margin: 18px 0 0; text-align: center; }
+dialog.melden { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); padding: 20px; width: min(440px, calc(100vw - 32px)); }
+dialog.melden::backdrop { background: rgba(0, 0, 0, .45); }
+dialog.melden h2 { font-family: var(--font-display); font-size: 1.15rem; margin: 0 0 4px; }
+dialog.melden p { color: var(--muted); font-size: 0.84rem; margin: 0 0 12px; }
+dialog.melden label { display: block; font-size: 0.84rem; font-weight: 600; margin: 10px 0 4px; }
+dialog.melden input, dialog.melden select, dialog.melden textarea { font: inherit; width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg, var(--surface)); color: var(--ink); }
+dialog.melden textarea { min-height: 84px; resize: vertical; }
+dialog.melden .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+dialog.melden .knoepfe button { font: inherit; font-weight: 600; border-radius: 999px; padding: 7px 16px; cursor: pointer; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
+dialog.melden .knoepfe button[type="submit"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+dialog.melden .ergebnis { margin: 12px 0 0; font-weight: 600; color: var(--ink); }
 .tray-links { display: flex; gap: 2px; margin: -6px -8px -6px 0; align-self: center; }
 .tray-links a, .tray-links button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0; }
 .tray-links button:hover, .tray-links button[aria-expanded="true"] { color: var(--accent); }
@@ -395,6 +410,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       </div>
       <div id="mapwrap" hidden><div id="map" role="region" aria-label="Karte der Kantinen"></div><p class="map-note" id="mapnote"></p></div>
       <main id="list" aria-live="polite"></main>
+      <p class="vorschlag">Fehlt eine Kantine oder ein Mittagstisch? <button type="button" class="linkbtn" data-vorschlag="1">Kantine vorschlagen</button></p>
     </div>
   </div>
 
@@ -403,9 +419,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     <div>Kalorien mit „ca.“ sind geschätzt. „Frei von“ nur, wo die Kantine Allergene angibt. Allergene bitte vor Ort prüfen.</div>
     <div>„vermutlich vegetarisch“ heißt: im Namen kein Fleisch erkannt.</div>
     <div>Suche powered by Quasiris Search Cloud. Zur Verbesserung der Suche werden Suchanfragen, Filter und Klicks ausgewertet, ohne Namen. Nur mit deiner Einwilligung speichert die Seite dafür eine zufällige Kennung in deinem Browser, um dich wiederzuerkennen. Suchen mit „Mein Standort“ werden nicht aufgezeichnet. Die Auswertung kannst du ganz ausschalten: <button type="button" class="link" id="consentopen">Tracking-Einstellung ändern</button></div>
-    <div>Ein Angebot der Quasiris GmbH · <a href="status.html">Status der Speisepläne</a> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a> · <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a></div>
+    <div>Ein Angebot der Quasiris GmbH · <a href="status.html">Status der Speisepläne</a> · <button type="button" class="linkbtn" data-vorschlag="1">Kantine vorschlagen</button> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a> · <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a></div>
   </footer>
 </div>
+<dialog class="melden" id="melden" aria-labelledby="meldenTitel"><form method="dialog" id="meldenForm"></form></dialog>
 <div class="consent" id="consent" role="dialog" aria-label="Einwilligung zur Wiedererkennung" hidden>
   <p>Dürfen wir dich wiedererkennen? Dann speichern wir eine zufällige Kennung in deinem Browser, um zu sehen, wie mittago über mehrere Besuche genutzt wird und welche Gerichte du als lecker oder nicht lecker markierst. Ohne Namen. Mit deiner Zustimmung laden wir außerdem Google Analytics; dabei gehen Nutzungsdaten an Google. Du kannst das jederzeit unten auf der Seite ändern. Auch ohne Wiedererkennung werten wir Suchen und Klicks aus; das kannst du hier <button type="button" class="link" data-consent="off">ganz ausschalten</button>. <a href="https://qsc.quasiris.de/s/datenschutz" target="_blank" rel="noopener">Datenschutz</a> · <a href="https://qsc.quasiris.de/s/impressum" target="_blank" rel="noopener">Impressum</a></p>
   <div class="acts"><button type="button" data-consent="no">Ablehnen</button><button type="button" data-consent="yes">Einverstanden</button></div>
@@ -560,7 +577,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   var ICON_KARTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
   var ICON_PLAN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg>';
   var ICON_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="0.6" fill="currentColor"/></svg>';
+  var ICON_HERZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
   var offenInfo = {}; // Kantinen, deren Details aufgeklappt sind
+  var KLECKER = {}; // Kantinen mit Herz, im Browser gemerkt (mittago.kantinen)
+  try { (JSON.parse(localStorage.getItem("mittago.kantinen") || "[]") || []).forEach(function (k) { KLECKER[k] = 1; }); } catch (e) {}
   var ORDER = ["tks", "sparkasse", "bergstrom", "stw-fh", "stw-uni", "stw-schlueter", "stw-leipziger", "stern", "eberhardt", "sportklinik", "melexis", "victors", "inka", "andreas-kavalier"];
   var KANTINE = {
     "tks": "Casino im Justizzentrum", "sparkasse": "Sparkasse Kantine", "bergstrom": "Kantine am Bergstrom",
@@ -1026,9 +1046,12 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (k.oeffnungszeiten) zeilen += "<div><dt>Öffnungszeiten</dt><dd>" + esc(k.oeffnungszeiten) + "</dd></div>";
       if (spanne) zeilen += "<div><dt>Preise in der Auswahl</dt><dd>" + spanne + "</dd></div>";
       if (maps) zeilen += "<div><dt>Route</dt><dd>" + maps + "</dd></div>";
+      zeilen += '<div><dt>Stimmt etwas nicht?</dt><dd><button type="button" class="linkbtn" data-problem="' + esc(id) + '" data-name="' + esc(k.kantine) + '">Problem melden</button></dd></div>';
+      var mag = !!KLECKER[id];
+      var herz = '<button type="button" data-kherz="' + esc(id) + '" aria-pressed="' + mag + '" title="' + (mag ? "Kantine gefällt mir (Markierung entfernen)" : "Kantine gefällt mir") + '" aria-label="Kantine gefällt mir: ' + esc(k.kantine) + '">' + ICON_HERZ + "</button>";
       var info = zeilen ? '<dl class="tray-info"' + (auf ? "" : " hidden") + ">" + zeilen + "</dl>" : "";
       var knopf = zeilen ? '<button type="button" data-info="' + esc(id) + '" aria-expanded="' + auf + '" title="Details: Adresse, Öffnungszeiten, Preise" aria-label="Details zu ' + esc(k.kantine) + '">' + ICON_INFO + "</button>" : "";
-      out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2>' + (k.lat != null && k.lon != null ? "<a" + detail + ' title="Kantine auf der Karte mit Details zeigen">' + esc(k.kantine) + "</a>" : esc(k.kantine)) + "</h2>" + where + '</div><div class="tray-links">' + knopf + karte + link + "</div></div>" + info + g[id].map(dishHtml).join("") + "</section>";
+      out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2>' + (k.lat != null && k.lon != null ? "<a" + detail + ' title="Kantine auf der Karte mit Details zeigen">' + esc(k.kantine) + "</a>" : esc(k.kantine)) + "</h2>" + where + '</div><div class="tray-links">' + herz + knopf + karte + link + "</div></div>" + info + g[id].map(dishHtml).join("") + "</section>";
     });
     return out;
   }
@@ -1148,11 +1171,65 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   }
   if (state.startKantine) kartenWahl = state.startKantine;
   if (state.startAnsicht === "karte") setzeAnsicht("karte");
+  // ---- Herz für eine Kantine ------------------------------------------------------
+  function toggleKantine(id) {
+    var an = !KLECKER[id];
+    if (an) KLECKER[id] = 1; else delete KLECKER[id];
+    try { localStorage.setItem("mittago.kantinen", JSON.stringify(Object.keys(KLECKER))); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll("button[data-kherz]"), function (b) {
+      if (b.dataset.kherz !== id) return;
+      b.setAttribute("aria-pressed", String(an)); b.title = an ? "Kantine gefällt mir (Markierung entfernen)" : "Kantine gefällt mir";
+    });
+    var attrs = { kantine: id, ziel: "kantine" };
+    track.send(an ? "like" : "unlike", { docId: "kantine-" + id, position: 1, attributes: attrs, additional: attrs });
+  }
+  // ---- Meldungen: neue Kantine vorschlagen, Problem melden ----------------------------
+  // Eine Meldung ist eine bewusste Nachricht des Besuchers. Sie geht deshalb auch ohne Einwilligung
+  // ans Tracking, aber ohne userId und ohne die Sitzung des Besuchers.
+  var GRUENDE = ["Ein Gericht stimmt nicht", "Ein Preis stimmt nicht", "Der Plan ist veraltet", "Die Öffnungszeiten stimmen nicht", "Die Adresse stimmt nicht", "Etwas anderes"];
+  var meldung = null;
+  function zeigeMeldung(m) {
+    meldung = m;
+    var f = $("meldenForm"), h;
+    if (m.art === "vorschlag") {
+      h = '<h2 id="meldenTitel">Kantine vorschlagen</h2><p>Welche Kantine oder welcher Mittagstisch in Erfurt fehlt?</p>' +
+        '<label for="mName">Name</label><input id="mName" required maxlength="80" autocomplete="off">' +
+        '<label for="mOrt">Adresse oder Link zur Seite (optional)</label><input id="mOrt" maxlength="200" autocomplete="off">' +
+        '<label for="mText">Hinweis (optional)</label><textarea id="mText" maxlength="300"></textarea>';
+    } else {
+      h = '<h2 id="meldenTitel">Problem melden</h2><p>' + esc(m.name) + "</p>" +
+        '<label for="mGrund">Was stimmt nicht?</label><select id="mGrund">' + GRUENDE.map(function (g) { return "<option>" + esc(g) + "</option>"; }).join("") + "</select>" +
+        '<label for="mText">Was genau? (optional)</label><textarea id="mText" maxlength="300"></textarea>';
+    }
+    f.innerHTML = h + '<p style="margin-top:10px">Die Meldung geht ohne Namen an mittago. Bitte keine persönlichen Daten eintragen.</p>' +
+      '<div class="knoepfe"><button type="button" data-zu="1">Abbrechen</button><button type="submit">Senden</button></div><div class="ergebnis" role="status"></div>';
+    $("melden").showModal();
+  }
+  $("meldenForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (!meldung) return;
+    var wert = function (id) { var el = $(id); return el ? String(el.value || "").trim() : ""; }, attrs, type, docId;
+    if (meldung.art === "vorschlag") { type = "suggestCanteen"; docId = "vorschlag"; attrs = { name: wert("mName"), ort: wert("mOrt"), text: wert("mText") }; }
+    else { type = "reportProblem"; docId = "kantine-" + meldung.id; attrs = { kantine: meldung.id, grund: wert("mGrund"), text: wert("mText"), tag: state.day || "" }; }
+    for (var a in attrs) if (!attrs[a]) delete attrs[a];
+    var aus = this.querySelector(".ergebnis"), knopf = this.querySelector('button[type="submit"]');
+    knopf.disabled = true;
+    var id = "meldung-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    fetch(ANALYTICS, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: type, docId: docId, sessionId: id, tags: ["feedback"], attributes: attrs, additional: attrs }) })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); aus.textContent = "Danke, die Meldung ist angekommen."; setTimeout(function () { $("melden").close(); }, 1600); })
+      .catch(function () { aus.textContent = "Das Senden hat nicht geklappt. Bitte später noch einmal versuchen."; knopf.disabled = false; });
+  });
   $("sort").value = state.sort; $("offen").checked = state.offen;
   $("sort").addEventListener("change", function () { state.sort = this.value; writeState(); if (last) renderList(last); });
   $("offen").addEventListener("change", function () { state.offen = this.checked; writeState(); if (last) renderList(last); });
   document.addEventListener("click", function (ev) {
     var t = ev.target;
+    var kh = t.closest && t.closest("button[data-kherz]");
+    if (kh) { toggleKantine(kh.dataset.kherz); return; }
+    if (t.dataset && t.dataset.vorschlag) { zeigeMeldung({ art: "vorschlag" }); return; }
+    if (t.dataset && t.dataset.problem) { zeigeMeldung({ art: "problem", id: t.dataset.problem, name: t.dataset.name }); return; }
+    if (t.dataset && t.dataset.zu) { $("melden").close(); return; }
     var ib = t.closest && t.closest("button[data-info]");
     if (ib) {
       var kid = ib.dataset.info, an = !offenInfo[kid];
