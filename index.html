@@ -1201,7 +1201,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         '<label for="mGrund">Was stimmt nicht?</label><select id="mGrund">' + GRUENDE.map(function (g) { return "<option>" + esc(g) + "</option>"; }).join("") + "</select>" +
         '<label for="mText">Was genau? (optional)</label><textarea id="mText" maxlength="300"></textarea>';
     }
-    f.innerHTML = h + '<p style="margin-top:10px">Die Meldung geht ohne Namen an mittago. Bitte keine persönlichen Daten eintragen.</p>' +
+    f.innerHTML = h + '<label for="mKontakt">E-Mail oder Telefon für Rückfragen (optional)</label><input id="mKontakt" maxlength="120" autocomplete="off" inputmode="email">' +
+      '<p style="margin-top:10px">Die Meldung geht an mittago. Den Kontakt nutzen wir nur für Rückfragen zu dieser Meldung. Ohne Kontakt bleibt sie anonym.</p>' +
       '<div class="knoepfe"><button type="button" data-zu="1">Abbrechen</button><button type="submit">Senden</button></div><div class="ergebnis" role="status"></div>';
     $("melden").showModal();
   }
@@ -1211,6 +1212,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     var wert = function (id) { var el = $(id); return el ? String(el.value || "").trim() : ""; }, attrs, type, docId;
     if (meldung.art === "vorschlag") { type = "suggestCanteen"; docId = "vorschlag"; attrs = { name: wert("mName"), ort: wert("mOrt"), text: wert("mText") }; }
     else { type = "reportProblem"; docId = "kantine-" + meldung.id; attrs = { kantine: meldung.id, grund: wert("mGrund"), text: wert("mText"), tag: state.day || "" }; }
+    attrs.kontakt = wert("mKontakt");
     for (var a in attrs) if (!attrs[a]) delete attrs[a];
     var aus = this.querySelector(".ergebnis"), knopf = this.querySelector('button[type="submit"]');
     knopf.disabled = true;
