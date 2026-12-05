@@ -323,6 +323,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .fs-hint.err { color: var(--pork); }
 .where { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
 .where b { color: var(--accent); font-weight: 600; }
+.where b.zu { color: var(--muted); }
 
 .combo { position: relative; }
 .combo .sel { padding-right: 34px; }
@@ -577,6 +578,19 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function fmtDay(s) { var p = s.split("-"); return p[2] + "." + p[1] + "."; }
+  // Öffnungszeit des Tages; für heute zusätzlich, ob gerade geöffnet ist
+  function zeitHtml(k) {
+    if (!k.oeffnungszeiten) return "";
+    var jetzt = new Date(), heute = jetzt.getFullYear() + "-" + ("0" + (jetzt.getMonth() + 1)).slice(-2) + "-" + ("0" + jetzt.getDate()).slice(-2);
+    var text = k.offen_von ? k.offen_von + "–" + k.offen_bis + " Uhr" : "an diesem Tag geschlossen", lage = "";
+    if (k.tag === heute && k.offen_von) {
+      var min = function (s) { var t = s.split(":"); return +t[0] * 60 + +t[1]; }, n = jetzt.getHours() * 60 + jetzt.getMinutes(), bis = min(k.offen_bis);
+      if (n < min(k.offen_von)) lage = '<b class="zu">öffnet um ' + k.offen_von + "</b>";
+      else if (n < bis) lage = '<b class="auf">' + (bis - n <= 30 ? "schließt in " + (bis - n) + " Min." : "jetzt geöffnet") + "</b>";
+      else lage = '<b class="zu">schon geschlossen</b>';
+    }
+    return '<span class="where zeit" title="' + esc(k.oeffnungszeiten) + '">' + (lage ? lage + " · " : "") + esc(text) + "</span>";
+  }
   // Durchschnitt, kleinster und größter Preis einer Liste von Gerichten (für die gewählte Preisgruppe)
   function preisSpanne(docs) {
     var ps = [];
@@ -951,6 +965,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       // Karte: Ziel ist nur der Punkt der Kantine, nie der eigene Standort
       var karte = k.lat != null && k.lon != null ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '"' + attr + ' data-ziel="karte" title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen: ' + esc(k.kantine) + '">' + ICON_KARTE + "</a>" : "";
       var where = '<span class="where">' + (d != null ? '<b>' + fmtKm(d) + "</b> · " : "") + esc(k.adresse || "") + "</span>";
+      var zeit = zeitHtml(k);
+      if (zeit) where += zeit;
       var spanne = preisSpanne(g[id]);
       if (spanne) where += '<span class="where preise" title="Durchschnitt, günstigstes und teuerstes Gericht dieser Kantine in der Auswahl">' + spanne + "</span>";
       out += '<section class="tray" data-k="' + esc(id) + '"><div class="tray-head"><div><h2>' + esc(k.kantine) + "</h2>" + where + '</div><div class="tray-links">' + karte + link + "</div></div>" + g[id].map(dishHtml).join("") + "</section>";
