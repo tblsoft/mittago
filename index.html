@@ -160,7 +160,17 @@ dialog.melden textarea { min-height: 84px; resize: vertical; }
 dialog.melden .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 dialog.melden .knoepfe button { font: inherit; font-weight: 600; border-radius: 999px; padding: 7px 16px; cursor: pointer; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
 dialog.melden .knoepfe button[type="submit"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-dialog.melden .ergebnis { margin: 12px 0 0; font-weight: 600; color: var(--ink); }
+dialog.melden .knoepfe button:disabled { opacity: .75; cursor: progress; }
+dialog.melden .knoepfe button.haupt { background: var(--accent); border-color: var(--accent); color: #fff; }
+dialog.melden .ergebnis:empty { display: none; }
+dialog.melden .ergebnis.fehler { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 0.86rem; color: var(--pork); background: color-mix(in srgb, var(--pork) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--pork) 40%, var(--line)); }
+dialog.melden .dreh { display: inline-block; width: 13px; height: 13px; margin-right: 7px; vertical-align: -2px; border: 2px solid rgba(255, 255, 255, .45); border-top-color: #fff; border-radius: 50%; animation: dreh .7s linear infinite; }
+@keyframes dreh { to { transform: rotate(360deg); } }
+dialog.melden .danke { text-align: center; padding: 8px 4px 0; }
+dialog.melden .danke svg { width: 52px; height: 52px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 6px; }
+dialog.melden .danke h2 { font-size: 1.35rem; margin-bottom: 8px; outline: none; }
+dialog.melden .danke p { font-size: 0.92rem; color: var(--ink); margin: 0 0 8px; }
+dialog.melden .danke .knoepfe { justify-content: center; }
 .tray-links { display: flex; gap: 2px; margin: -6px -8px -6px 0; align-self: center; }
 .tray-links a, .tray-links button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0; }
 .tray-links button:hover, .tray-links button[aria-expanded="true"] { color: var(--accent); }
@@ -1207,9 +1217,13 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     }
     f.innerHTML = h + '<label for="mKontakt">E-Mail oder Telefon für Rückfragen (optional)</label><input id="mKontakt" maxlength="120" autocomplete="off" inputmode="email">' +
       '<p style="margin-top:10px">Die Meldung geht an mittago. Den Kontakt nutzen wir nur für Rückfragen zu dieser Meldung. Ohne Kontakt bleibt sie anonym.</p>' +
-      '<div class="knoepfe"><button type="button" data-zu="1">Abbrechen</button><button type="submit">Senden</button></div><div class="ergebnis" role="status"></div>';
+      '<div class="ergebnis" role="alert"></div><div class="knoepfe"><button type="button" data-zu="1">Abbrechen</button><button type="submit">Senden</button></div>';
     $("melden").showModal();
   }
+  $("melden").addEventListener("click", function (ev) { // Klick neben das Fenster schließt es
+    var r = this.getBoundingClientRect();
+    if (ev.target === this && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) this.close();
+  });
   $("meldenForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (!meldung) return;
@@ -1218,13 +1232,28 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     else { type = "reportProblem"; docId = "kantine-" + meldung.id; attrs = { kantine: meldung.id, grund: wert("mGrund"), text: wert("mText"), tag: state.day || "" }; }
     attrs.kontakt = wert("mKontakt");
     for (var a in attrs) if (!attrs[a]) delete attrs[a];
-    var aus = this.querySelector(".ergebnis"), knopf = this.querySelector('button[type="submit"]');
-    knopf.disabled = true;
+    var form = this, aus = form.querySelector(".ergebnis"), knopf = form.querySelector('button[type="submit"]'), art = meldung.art;
+    knopf.disabled = true; knopf.innerHTML = '<span class="dreh" aria-hidden="true"></span>Wird gesendet …';
+    aus.className = "ergebnis"; aus.textContent = "";
     var id = "meldung-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     fetch(ANALYTICS, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ type: type, docId: docId, sessionId: id, tags: ["feedback"], attributes: attrs, additional: attrs }) })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); aus.textContent = "Danke, die Meldung ist angekommen."; setTimeout(function () { $("melden").close(); }, 1600); })
-      .catch(function () { aus.textContent = "Das Senden hat nicht geklappt. Bitte später noch einmal versuchen."; knopf.disabled = false; });
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        // Erfolg: das Formular weicht einer Bestätigung, die stehen bleibt, bis man sie schließt
+        var was = art === "vorschlag" ? "Dein Vorschlag „" + esc(attrs.name) + "“ ist angekommen. Wir prüfen, ob es dort einen Speiseplan gibt, und nehmen die Kantine dann auf."
+          : "Deine Meldung zu " + esc(meldung.name) + " ist angekommen. Wir sehen uns das an.";
+        form.innerHTML = '<div class="danke"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>' +
+          '<h2 id="meldenTitel" tabindex="-1">Danke!</h2><p>' + was + "</p>" +
+          (attrs.kontakt ? "<p>Bei Rückfragen melden wir uns unter " + esc(attrs.kontakt) + ".</p>" : "") +
+          '<div class="knoepfe"><button type="button" data-zu="1" class="haupt">Schließen</button></div></div>';
+        form.querySelector("button").focus();
+      })
+      .catch(function () {
+        aus.className = "ergebnis fehler";
+        aus.textContent = "Das Senden hat nicht geklappt. Deine Eingaben sind noch da, bitte noch einmal versuchen.";
+        knopf.disabled = false; knopf.textContent = "Noch einmal senden";
+      });
   });
   $("sort").value = state.sort; $("offen").checked = state.offen;
   $("sort").addEventListener("change", function () { state.sort = this.value; writeState(); if (last) renderList(last); });
