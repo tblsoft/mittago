@@ -123,6 +123,10 @@ h1 span { color: var(--accent); }
 .day { position: relative; }
 .day .hits { position: absolute; top: -5px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--ink); color: var(--bg); font: 700 11px/18px var(--font-body); text-align: center; }
 .day.ohne { opacity: 0.5; }
+.mehr-tage { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 6px 0; color: var(--muted); }
+.mehr-tage button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+.mehr-tage button:hover { border-color: var(--accent); }
+.mehr-tage button i { font-style: normal; margin-left: 7px; color: var(--accent); font-variant-numeric: tabular-nums; }
 .days { padding-top: 6px; }
 
 .day:focus-visible, .chip:focus-visible, .kt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1125,13 +1129,21 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         html += '<h3 class="day-title">' + TAGE[d.getDay()] + ", " + fmtDay(s) + "</h3>" + group(byDay[s]);
       });
     } else html = group(docs);
-    if (!docs.length) html = '<div class="empty">' + (state.q ? "Nichts gefunden für „" + esc(state.q) + "“. " : "Für diese Auswahl gibt es kein Gericht. ") + "Filter lockern oder zurücksetzen." + (state.q && !istZeitraum(state.day) ? ' <button type="button" class="day" data-day="kommend" style="margin-left:6px">An allen Tagen ab heute suchen</button>' : "") + "</div>";
+    if (!docs.length) html = '<div class="empty">' + (state.q ? (istZeitraum(state.day) ? "Nichts gefunden für „" : "An diesem Tag nichts gefunden für „") + esc(state.q) + "“. " : "Für diese Auswahl gibt es kein Gericht. ") + "Filter lockern oder zurücksetzen.</div>";
     if (!docs.length && versteckt) html = '<div class="empty">Gerade hat keine Kantine der Auswahl geöffnet. Den Schalter „Jetzt geöffnet“ ausschalten, um alle zu sehen.</div>';
     $("status").className = "status";
     var alleGeladen = r.docs.filter(istGericht).length >= r.total, echte = docs.filter(istGericht);
     var gesamt = alleGeladen ? preisSpanne(echte) : "", anzahl = versteckt && alleGeladen ? echte.length : r.total; // nur wenn alle Treffer geladen sind
     $("status").textContent = (state.q ? anzahl + " Treffer für „" + state.q + "“" : (anzahl ? anzahl + " Gerichte" : (versteckt ? "Gerade hat keine Kantine der Auswahl geöffnet" : ""))) + (gesamt && anzahl > 1 ? " · " + gesamt : "");
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
+    // Suche an einem einzelnen Tag: darunter die Zeiträume mit ihrer Trefferzahl ("wann gibt es das wieder?")
+    if (state.q && !istZeitraum(state.day) && !versteckt) {
+      var zr = [["kommend", "Ab heute"], ["woche", "Diese Woche"], ["naechste", "Nächste Woche"]].map(function (z) {
+        var n = 0; tageIm(z[0]).forEach(function (t) { n += count(r.facets.tag, t); });
+        return n ? '<button type="button" data-day="' + z[0] + '">' + z[1] + "<i>" + n + "</i></button>" : "";
+      }).join("");
+      html += '<div class="mehr-tage">' + (zr ? "<span>„" + esc(state.q) + "“ an anderen Tagen:</span>" + zr : "<span>Ab heute steht „" + esc(state.q) + "“ an keinem weiteren Tag im Plan.</span>") + "</div>";
+    }
     $("list").innerHTML = '<div style="display:grid;gap:14px">' + html + "</div>";
     if (ansicht === "karte") zeichneKarte();
     filtereListe();
@@ -1410,9 +1422,6 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     // submitType/typedQuery sind Standardfelder ab QSC-2616; bis das Backend ausgerollt ist, zusätzlich in additional
     if (q) { track.pending = { submitType: via || "enter", additional: { via: via || "enter" } }; for (var k in extra) track.pending[k] = extra[k]; }
     else track.pending = null;
-    // Eine Suche läuft über alle Tage ab heute ("wann gibt es das wieder und wo?"); ohne Suchbegriff gilt wieder der Tag von vorher
-    if (q && !istZeitraum(state.day)) { state.tagVorSuche = state.day; state.day = "kommend"; }
-    else if (!q && state.day === "kommend" && state.tagVorSuche) { state.day = state.tagVorSuche; state.tagVorSuche = null; }
     state.q = q; load();
   }
   $("q").addEventListener("input", function () {
