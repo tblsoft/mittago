@@ -129,6 +129,19 @@ h1 a { color: inherit; text-decoration: none; }
 .mehr-tage button:hover { border-color: var(--accent); }
 .empty .mehr-tage { margin-top: 14px; padding: 0; }
 .day .zu { font-weight: 400; opacity: .85; margin-left: 2px; }
+/* Tagesauswahl im Filterbereich (Desktop): Zeiträume als Dreierreihe, Tage als Mo–Fr-Raster */
+.day .kurz, .day-luecke { display: none; }
+@media (max-width: 899px) { #tagbox { display: none; } }
+.side .days { flex-wrap: wrap; gap: 5px; overflow: visible; padding: 0; }
+.side .day { padding: 6px 2px; text-align: center; border-radius: 10px; }
+.side .day b { font-size: 0.86rem; }
+.side .day small { font-size: 0.7rem; }
+.side .day.zr { flex: 1 1 0; }
+.side .day.zr small { display: none; }
+.side .day.zr .um { display: block; height: 0; overflow: hidden; }
+.side .day.tg, .side .day-luecke { flex: 0 0 calc((100% - 20px) / 5); display: block; }
+.side .day .lang { display: none; }
+.side .day .kurz { display: inline; }
 .mehr-tage button i { font-style: normal; margin-left: 7px; color: var(--accent); font-variant-numeric: tabular-nums; }
 .days { padding-top: 6px; }
 
@@ -450,6 +463,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
       <div class="side-head"><h2>Filter</h2><button type="button" class="icon-btn" id="closeside" aria-label="Filter schließen">×</button></div>
       <div class="side-body">
         <button type="button" class="neu-btn" id="neu2" hidden>Neue Suche <span aria-hidden="true">→</span></button>
+        <div class="fs-static" id="tagbox"><div class="fs-title">Tag</div></div>
         <div class="fs-static">
           <div class="fs-title">Preise anzeigen für</div>
           <div class="seg" id="gruppe" role="group" aria-label="Preise anzeigen für">
@@ -858,21 +872,34 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   // ---- Rendering der Filter --------------------------------------------------
   // Tagesleiste: erst die Zeiträume, dann die einzelnen Tage. Mit Suchbegriff trägt jeder Eintrag die Zahl seiner Treffer
   // (Facette tag, sie gilt unabhängig vom gewählten Tag).
+  // Am Desktop steht die Tagesauswahl kompakt im Filterbereich, auf dem Handy als Leiste unter dem Suchfeld (dort liegt der Filterbereich hinter einem Knopf).
+  var mqBreit = window.matchMedia("(min-width: 900px)");
+  function platziereTage() { var d = $("days"), ziel = mqBreit.matches ? $("tagbox") : document.querySelector("header"); if (d && ziel && d.parentNode !== ziel) ziel.appendChild(d); }
+  platziereTage();
+  if (mqBreit.addEventListener) mqBreit.addEventListener("change", platziereTage); else if (mqBreit.addListener) mqBreit.addListener(platziereTage);
   function renderDays(tagFacette) {
     var now = iso(new Date()), zaehlen = !!state.q && !!tagFacette;
-    var knopf = function (wert, name, klein, n) {
-      return '<button type="button" class="day' + (zaehlen && !n ? " ohne" : "") + '" data-day="' + wert + '" aria-pressed="' + (wert === state.day) + '"' + (zaehlen ? ' title="' + n + ' Treffer für „' + esc(state.q) + '“"' : "") + "><b>" + name + (wert === state.day && istZeitraum(wert) ? ' <span class="zu" aria-label="Zeitraum aufheben">×</span>' : "") + "</b><small>" + klein + "</small>" + (zaehlen && n ? '<i class="hits" aria-hidden="true">' + n + "</i>" : "") + "</button>";
+    var knopf = function (wert, name, klein, n, kl) {
+      return '<button type="button" class="day ' + kl + (zaehlen && !n ? " ohne" : "") + '" data-day="' + wert + '" aria-pressed="' + (wert === state.day) + '"' + (zaehlen ? ' title="' + n + ' Treffer für „' + esc(state.q) + '“"' : "") + "><b>" + name + (wert === state.day && istZeitraum(wert) ? ' <span class="zu" aria-label="Zeitraum aufheben">×</span>' : "") + "</b><small>" + klein + "</small>" + (zaehlen && n ? '<i class="hits" aria-hidden="true">' + n + "</i>" : "") + "</button>";
     };
     var summe = function (tage) { var n = 0; (tage || []).forEach(function (s) { n += count(tagFacette, s); }); return n; };
     var spanne = function (ab) { return fmtDay(wochentag(state.defaultDay, ab)) + "–" + fmtDay(wochentag(state.defaultDay, ab + 4)); };
     var komm = tageIm("kommend");
-    var h = knopf("kommend", "Alle Tage", komm.length ? fmtDay(komm[0]) + "–" + fmtDay(komm[komm.length - 1]) : "kein Plan", summe(komm));
-    if (tageIm("woche").length) h += knopf("woche", "Diese Woche", spanne(0), summe(tageIm("woche")));
-    if (tageIm("naechste").length) h += knopf("naechste", "Nächste Woche", spanne(7), summe(tageIm("naechste")));
-    h += state.tage.filter(function (s) { return s >= now || s === state.day; }).map(function (s) { // vergangene Tage nur, wenn einer per Link gewählt ist
-      var d = new Date(s + "T12:00:00");
-      return knopf(s, s === now ? "Heute" : TAGE[d.getDay()], fmtDay(s), zaehlen ? count(tagFacette, s) : 0);
-    }).join("");
+    var um = '<span class="um"> </span>'; // in der Seitenleiste bricht der Name hier um
+    var h = knopf("kommend", "Alle" + um + "Tage", komm.length ? fmtDay(komm[0]) + "–" + fmtDay(komm[komm.length - 1]) : "kein Plan", summe(komm), "zr");
+    if (tageIm("woche").length) h += knopf("woche", "Diese" + um + "Woche", spanne(0), summe(tageIm("woche")), "zr");
+    if (tageIm("naechste").length) h += knopf("naechste", "Nächste" + um + "Woche", spanne(7), summe(tageIm("naechste")), "zr");
+    var vor = null;
+    state.tage.filter(function (s) { return s >= now || s === state.day; }).forEach(function (s) { // vergangene Tage nur, wenn einer per Link gewählt ist
+      var d = new Date(s + "T12:00:00"), wt = d.getDay();
+      if (s >= now) { // Lücken für fehlende Werktage: in der Seitenleiste stehen Mo–Fr dadurch untereinander
+        var c = new Date((vor || wochentag(s, 0)) + "T12:00:00"); if (vor) c.setDate(c.getDate() + 1);
+        while (iso(c) < s) { if (c.getDay() >= 1 && c.getDay() <= 5) h += '<span class="day-luecke" aria-hidden="true"></span>'; c.setDate(c.getDate() + 1); }
+        vor = s;
+      }
+      h += knopf(s, '<span class="lang">' + (s === now ? "Heute" : TAGE[wt]) + '</span><span class="kurz">' + TAGE[wt].slice(0, 2) + "</span>",
+        s === now ? '<span class="lang">' + fmtDay(s) + '</span><span class="kurz">heute</span>' : fmtDay(s), zaehlen ? count(tagFacette, s) : 0, "tg");
+    });
     var leiste = $("days"); leiste.innerHTML = h;
     var an = leiste.querySelector('[aria-pressed="true"]'); // gewählten Eintrag in die Mitte der Leiste holen, ohne die Seite zu bewegen
     if (an) leiste.scrollLeft += an.getBoundingClientRect().left - leiste.getBoundingClientRect().left - (leiste.clientWidth - an.offsetWidth) / 2;
