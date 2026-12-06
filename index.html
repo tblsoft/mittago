@@ -124,16 +124,7 @@ h1 span { color: var(--accent); }
 .day .hits { position: absolute; top: -5px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--ink); color: var(--bg); font: 700 11px/18px var(--font-body); text-align: center; }
 .day.ohne { opacity: 0.5; }
 .days { padding-top: 6px; }
-.wann { margin: 0 0 14px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.wann h3 { margin: 0 0 8px; font: 700 1rem/1.3 var(--font-display); }
-.wann ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.wann li { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; align-items: baseline; }
-.wann button { all: unset; cursor: pointer; font-weight: 700; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-variant-numeric: tabular-nums; }
-.wann button[aria-current="true"] { color: var(--ink); text-decoration: none; }
-.wann button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.wann span { min-width: 0; }
-.wann small { color: var(--muted); }
-.wann p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+
 .day:focus-visible, .chip:focus-visible, .kt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .filters { display: grid; gap: 10px; }
@@ -445,7 +436,6 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         <label class="check" title="Zeigt nur Gerichte von heute aus Kantinen, die laut Öffnungszeiten gerade geöffnet haben. Kantinen ohne bekannte Zeiten bleiben stehen."><input type="checkbox" id="offen"> Jetzt geöffnet</label>
       </div>
       <div id="mapwrap" hidden><div id="map" role="region" aria-label="Karte der Kantinen"></div><p class="map-note" id="mapnote"></p></div>
-      <section class="wann" id="wann" aria-live="polite" hidden></section>
       <main id="list" aria-live="polite"></main>
       <p class="vorschlag">Fehlt eine Kantine oder ein Mittagstisch? <button type="button" class="linkbtn" data-vorschlag="1">Kantine vorschlagen</button></p>
     </div>
@@ -654,6 +644,18 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  // Die Tagesleiste kennt neben einzelnen Tagen Zeiträume: "kommend" (ab heute), "woche", "naechste" und "alle" (auch vergangene Tage).
+  // "Diese Woche" ist die Woche des nächsten Tages mit Speiseplan, damit sie am Wochenende nicht leer ist.
+  var ZEITRAUM = { kommend: 1, woche: 1, naechste: 1, alle: 1 };
+  function istZeitraum(v) { return !!ZEITRAUM[v]; }
+  function wochentag(s, plus) { var d = new Date(s + "T12:00:00"); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + plus); return iso(d); } // Montag der Woche + plus Tage
+  function tageIm(v) { // Tage mit Speiseplan im Zeitraum; null = kein Tagesfilter
+    if (v === "alle") return null;
+    var heute = iso(new Date());
+    if (v === "kommend") return state.tage.filter(function (s) { return s >= heute; });
+    var ab = v === "naechste" ? 7 : 0, von = wochentag(state.defaultDay, ab), bis = wochentag(state.defaultDay, ab + 6);
+    return state.tage.filter(function (s) { return s >= von && s <= bis; });
+  }
   function fmtDay(s) { var p = s.split("-"); return p[2] + "." + p[1] + "."; }
   function preisVon(d) { var p = d[GRUPPEN[state.gruppe]]; if (p == null) p = d.preis; return typeof p === "number" && p > 0 ? p : null; }
   // "Jetzt geöffnet": zeigt nur Gerichte von heute aus Kantinen, die laut Öffnungszeiten gerade geöffnet haben.
@@ -730,7 +732,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   function writeState() {
     var p = new URLSearchParams();
     if (state.q) p.set("q", state.q);
-    if (state.day === "alle") p.set("tag", "woche");
+    if (istZeitraum(state.day)) p.set("tag", state.day);
     else if (state.day && state.day !== state.defaultDay) p.set("tag", state.day);
     state.merkmale.forEach(function (v) { p.append("art", v); });
     state.ohne.forEach(function (v) { p.append("ohne", v); });
@@ -769,15 +771,16 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     var add = function (k, v) { p.push(k + "=" + encodeURIComponent(v)); };
     // Tracking-Kennungen: requestId bleibt, solange der Suchbegriff gleich ist (Filtern, Tag wechseln).
     // Mit "Mein Standort" geht die Anfrage ohne Kennungen raus, damit der Standort an keiner ID hängt.
-    var mitIds = !track.off && !opts.anonym && !opts.neben; // neben: Zusatzanfrage der Seite, zählt nicht als Suche
+    var mitIds = !track.off && !opts.anonym;
     if (mitIds) {
       var ids = track.ids(); add("sessionId", ids.sessionId); if (ids.userId) add("userId", ids.userId);
       if (track.requestId && track.requestQ === q) add("requestId", track.requestId);
       // Wie die Suche abgeschickt wurde, landet als Tag im Backend-Tracking: submit-enter, submit-button, submit-suggest
       if (track.pending) add("tracking", "submit-" + track.pending.submitType);
     }
-    if (opts.anonym || track.off || opts.neben) add("tracking", "notracking"); // eigener Standort oder Tracking aus: das Backend zeichnet die Anfrage nicht auf
-    if (opts.tag) add("f.tag", opts.tag);
+    if (opts.anonym || track.off) add("tracking", "notracking"); // eigener Standort oder Tracking aus: das Backend zeichnet die Anfrage nicht auf
+    // mehrere Tage werden mit ODER verknüpft; ein Zeitraum ohne Tage darf nicht "alle Tage" heißen
+    if (opts.tage) (opts.tage.length ? opts.tage : ["0000-00-00"]).forEach(function (t) { add("f.tag", t); });
     (opts.merkmale || []).forEach(function (v) { add("f.merkmale.and", v); });
     (opts.ohne || []).forEach(function (v) { add("f.frei_von.and", v); });
     (opts.zutaten || []).forEach(function (v) { add("f.zutaten", v); });
@@ -794,10 +797,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) {
-      if (!opts.neben) {
-        track.requestId = mitIds && j && j.requestId ? j.requestId : null; track.requestQ = q;
-        if (track.pending) { var ev = track.pending; track.pending = null; track.send("search", ev); }
-      }
+      track.requestId = mitIds && j && j.requestId ? j.requestId : null; track.requestQ = q;
+      if (track.pending) { var ev = track.pending; track.pending = null; track.send("search", ev); }
       var res = (j && j.result && j.result.mittago) || {};
       var facets = {};
       (res.facets || []).forEach(function (f) { facets[f.id] = f.values || []; });
@@ -808,7 +809,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     });
   }
   function current() {
-    return { q: state.q, tag: state.day === "alle" ? null : state.day, merkmale: state.merkmale, ohne: state.ohne,
+    return { q: state.q, tage: istZeitraum(state.day) ? tageIm(state.day) : [state.day], rows: istZeitraum(state.day) ? 500 : null, merkmale: state.merkmale, ohne: state.ohne,
       zutaten: state.zutaten, typ: state.typ, kantinen: state.kantinen, preis: state.preis, kcal: state.kcal,
       geo: state.ort && state.here ? { lat: state.here[0], lon: state.here[1], r: state.radius } : null,
       anonym: state.ort === "standort" };
@@ -819,13 +820,26 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   }
 
   // ---- Rendering der Filter --------------------------------------------------
-  // Mit Suchbegriff zeigt jeder Tag die Zahl seiner Treffer (Facette tag, sie gilt unabhängig vom gewählten Tag)
+  // Tagesleiste: erst die Zeiträume, dann die einzelnen Tage. Mit Suchbegriff trägt jeder Eintrag die Zahl seiner Treffer
+  // (Facette tag, sie gilt unabhängig vom gewählten Tag).
   function renderDays(tagFacette) {
     var now = iso(new Date()), zaehlen = !!state.q && !!tagFacette;
-    $("days").innerHTML = state.tage.map(function (s) {
-      var d = new Date(s + "T12:00:00"), name = s === now ? "Heute" : TAGE[d.getDay()], n = zaehlen ? count(tagFacette, s) : 0;
-      return '<button type="button" class="day' + (zaehlen && !n ? " ohne" : "") + '" data-day="' + s + '" aria-pressed="' + (s === state.day) + '"' + (zaehlen ? ' title="' + n + ' Treffer für „' + esc(state.q) + '“"' : "") + "><b>" + name + '</b><small>' + fmtDay(s) + "</small>" + (n ? '<i class="hits" aria-hidden="true">' + n + "</i>" : "") + "</button>";
-    }).join("") + '<button type="button" class="day" data-day="alle" aria-pressed="' + (state.day === "alle") + '"><b>Woche</b><small>alle Tage</small></button>';
+    var knopf = function (wert, name, klein, n) {
+      return '<button type="button" class="day' + (zaehlen && !n ? " ohne" : "") + '" data-day="' + wert + '" aria-pressed="' + (wert === state.day) + '"' + (zaehlen ? ' title="' + n + ' Treffer für „' + esc(state.q) + '“"' : "") + "><b>" + name + "</b><small>" + klein + "</small>" + (zaehlen && n ? '<i class="hits" aria-hidden="true">' + n + "</i>" : "") + "</button>";
+    };
+    var summe = function (tage) { var n = 0; (tage || []).forEach(function (s) { n += count(tagFacette, s); }); return n; };
+    var spanne = function (ab) { return fmtDay(wochentag(state.defaultDay, ab)) + "–" + fmtDay(wochentag(state.defaultDay, ab + 4)); };
+    var h = knopf("kommend", "Ab heute", "alle Tage", summe(tageIm("kommend")));
+    if (tageIm("woche").length) h += knopf("woche", "Diese Woche", spanne(0), summe(tageIm("woche")));
+    if (tageIm("naechste").length) h += knopf("naechste", "Nächste Woche", spanne(7), summe(tageIm("naechste")));
+    h += state.tage.map(function (s) {
+      var d = new Date(s + "T12:00:00");
+      return knopf(s, s === now ? "Heute" : TAGE[d.getDay()], fmtDay(s), zaehlen ? count(tagFacette, s) : 0);
+    }).join("");
+    h += knopf("alle", "Alle", "auch vergangene", summe(state.tage));
+    var leiste = $("days"); leiste.innerHTML = h;
+    var an = leiste.querySelector('[aria-pressed="true"]'); // gewählten Eintrag in die Mitte der Leiste holen, ohne die Seite zu bewegen
+    if (an) leiste.scrollLeft += an.getBoundingClientRect().left - leiste.getBoundingClientRect().left - (leiste.clientWidth - an.offsetWidth) / 2;
   }
 
   // Abschnitte der Seitenleiste; offen/zu wird im Browser gemerkt
@@ -1075,7 +1089,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       var planText = k.status === "nur-link" ? "Zur Seite des Lokals" : "Original-Speiseplan";
       var link = k.quelle ? '<a href="' + esc(k.quelle) + '"' + attr + ' title="' + planText + '" aria-label="' + planText + ": " + esc(k.kantine) + '">' + ICON_PLAN + "</a>" : "";
       // Karte: Ziel ist nur der Punkt der Kantine, nie der eigene Standort
-      var detailUrl = "?ansicht=karte&kantine=" + encodeURIComponent(id) + (state.day && state.day !== state.defaultDay ? "&tag=" + (state.day === "alle" ? "woche" : encodeURIComponent(state.day)) : "");
+      var detailUrl = "?ansicht=karte&kantine=" + encodeURIComponent(id) + (state.day && state.day !== state.defaultDay ? "&tag=" + encodeURIComponent(state.day) : "");
       var detail = ' href="' + esc(detailUrl) + '" data-detail="' + esc(id) + '" data-doc="' + esc(g[id][0].id) + '" data-kantine="' + esc(id) + '" data-ziel="detail"';
       var karte = k.lat != null && k.lon != null ? "<a" + detail + ' title="Auf der Karte zeigen" aria-label="Auf der Karte zeigen: ' + esc(k.kantine) + '">' + ICON_KARTE + "</a>" : "";
       var maps = k.lat != null && k.lon != null ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(k.lat + "," + k.lon) + '"' + attr + ' data-ziel="karte">In Google Maps öffnen ↗</a>' : "";
@@ -1103,7 +1117,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   function renderList(r) {
     last = r;
     var html = "", docs = nurOffene(r.docs), versteckt = r.docs.length - docs.length;
-    if (state.day === "alle") {
+    if (istZeitraum(state.day)) {
       var byDay = {};
       docs.forEach(function (d) { (byDay[d.tag] = byDay[d.tag] || []).push(d); });
       Object.keys(byDay).sort().forEach(function (s) {
@@ -1111,7 +1125,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         html += '<h3 class="day-title">' + TAGE[d.getDay()] + ", " + fmtDay(s) + "</h3>" + group(byDay[s]);
       });
     } else html = group(docs);
-    if (!docs.length) html = '<div class="empty">' + (state.q ? "Nichts gefunden für „" + esc(state.q) + "“. " : "Für diese Auswahl gibt es kein Gericht. ") + "Filter lockern oder zurücksetzen." + (state.q && state.day !== "alle" ? ' <button type="button" class="day" data-day="alle" style="margin-left:6px">In der ganzen Woche suchen</button>' : "") + "</div>";
+    if (!docs.length) html = '<div class="empty">' + (state.q ? "Nichts gefunden für „" + esc(state.q) + "“. " : "Für diese Auswahl gibt es kein Gericht. ") + "Filter lockern oder zurücksetzen." + (state.q && !istZeitraum(state.day) ? ' <button type="button" class="day" data-day="kommend" style="margin-left:6px">An allen Tagen ab heute suchen</button>' : "") + "</div>";
     if (!docs.length && versteckt) html = '<div class="empty">Gerade hat keine Kantine der Auswahl geöffnet. Den Schalter „Jetzt geöffnet“ ausschalten, um alle zu sehen.</div>';
     $("status").className = "status";
     var alleGeladen = r.docs.filter(istGericht).length >= r.total, echte = docs.filter(istGericht);
@@ -1357,37 +1371,11 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (my !== state.seq) return;
       renderDays(r.facets.tag); renderFilters(r.facets); renderList(r);
       $("list").removeAttribute("aria-busy");
-      ladeWann(my);
     }).catch(function (e) {
       if (my !== state.seq) return;
       $("status").textContent = "Speisepläne konnten nicht geladen werden (" + e.message + "). Bitte gleich noch mal versuchen.";
       $("status").className = "status err";
     });
-  }
-
-  // "Wann gibt es das wieder und wo?": mit Suchbegriff alle Tage ab heute, an denen es Treffer gibt, mit Kantine.
-  // Eigene Anfrage ohne Tag-Filter, sie wird nicht als Suche getrackt.
-  function ladeWann(my) {
-    var box = $("wann");
-    if (!state.q) { box.hidden = true; box.innerHTML = ""; return; }
-    var o = current(); o.tag = null; o.rows = 100; o.neben = true;
-    query(o).then(function (r) {
-      if (my !== state.seq) return;
-      var heute = iso(new Date()), docs = r.docs.filter(istGericht);
-      var kommend = docs.filter(function (d) { return d.tag >= heute; }).sort(function (a, b) { return a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0; });
-      var frueher = docs.filter(function (d) { return d.tag < heute; }).sort(function (a, b) { return a.tag < b.tag ? 1 : -1; });
-      var tagName = function (s) { var d = new Date(s + "T12:00:00"); return (s === heute ? "Heute" : TAGE[d.getDay()].slice(0, 2)) + " " + fmtDay(s); };
-      var h = "<h3>Wann gibt es „" + esc(state.q) + "“?</h3>";
-      if (kommend.length) {
-        h += "<ul>" + kommend.slice(0, 12).map(function (d) {
-          var p = preisVon(d);
-          return '<li><button type="button" data-day="' + esc(d.tag) + '"' + (d.tag === state.day ? ' aria-current="true"' : "") + ' title="Diesen Tag zeigen">' + tagName(d.tag) + "</button><span><b>" + esc(d.kantine_kurz || d.kantine) + "</b> " + esc(d.gericht) + (p != null ? " <small>" + PREIS.fmt(p) + "</small>" : "") + "</span></li>";
-        }).join("") + "</ul>";
-        if (kommend.length > 12) h += "<p>und " + (kommend.length - 12) + " weitere, siehe „Woche“.</p>";
-      } else h += "<p>In den vorliegenden Speiseplänen kommt das ab heute nicht vor.</p>";
-      if (frueher.length) h += "<p>Zuletzt: " + tagName(frueher[0].tag) + ", " + esc(frueher[0].kantine_kurz || frueher[0].kantine) + ".</p>";
-      box.innerHTML = h; box.hidden = false;
-    }).catch(function () { box.hidden = true; });
   }
 
   function init() {
@@ -1399,7 +1387,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (now.getHours() >= 14) { var t = new Date(now); t.setDate(t.getDate() + 1); ab = iso(t); }
       state.defaultDay = state.tage.filter(function (s) { return s >= ab; })[0] || state.tage[state.tage.length - 1];
       state.day = state.defaultDay;
-      if (state.urlDay === "woche") state.day = "alle";
+      if (istZeitraum(state.urlDay)) state.day = state.urlDay;
       else if (state.urlDay && state.tage.indexOf(state.urlDay) >= 0) state.day = state.urlDay;
       if (state.q) { $("q").value = state.q; $("clear").hidden = false; }
       if (state.ort === "standort") { setOrt("standort", true); return; }
@@ -1422,6 +1410,9 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     // submitType/typedQuery sind Standardfelder ab QSC-2616; bis das Backend ausgerollt ist, zusätzlich in additional
     if (q) { track.pending = { submitType: via || "enter", additional: { via: via || "enter" } }; for (var k in extra) track.pending[k] = extra[k]; }
     else track.pending = null;
+    // Eine Suche läuft über alle Tage ab heute ("wann gibt es das wieder und wo?"); ohne Suchbegriff gilt wieder der Tag von vorher
+    if (q && !istZeitraum(state.day)) { state.tagVorSuche = state.day; state.day = "kommend"; }
+    else if (!q && state.day === "kommend" && state.tagVorSuche) { state.day = state.tagVorSuche; state.tagVorSuche = null; }
     state.q = q; load();
   }
   $("q").addEventListener("input", function () {
