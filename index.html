@@ -357,6 +357,11 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .opt:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .opt[hidden], .more-btn[hidden] { display: none; }
 .fq { margin: 0 0 6px; padding: 6px 10px; font-size: 0.88rem; }
+.fq-btn { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.fq-btn:hover, .fq-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.fq-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+details.fs > summary .fq-btn + .n { margin-left: 6px; }
+details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
 .view { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
 .view button { font: inherit; font-weight: 600; font-size: 0.88rem; border: 0; background: none; color: var(--muted); padding: 6px 13px; cursor: pointer; }
 .view button[aria-pressed="true"] { background: var(--accent); color: #fff; }
@@ -989,7 +994,13 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   }
 
   // Suchfeld in langen Filtergruppen: blendet die Werte der Gruppe im Browser ein und aus, ohne Anfrage
-  var FQ = {};
+  // Das Feld erscheint erst nach einem Klick auf die Lupe in der Überschrift der Gruppe (FQAN).
+  var FQ = {}, FQAN = {};
+  function schalteFq(key) {
+    FQAN[key] = !FQAN[key]; if (!FQAN[key]) FQ[key] = "";
+    renderFilters(last ? last.facets : {});
+    var el = document.querySelector('#facets ' + (FQAN[key] ? 'input[data-fq="' + key + '"]' : 'button[data-fqbtn="' + key + '"]')); if (el) el.focus();
+  }
   function filtereOptionen(key) {
     var det = document.querySelector('#facets details[data-sec="' + key + '"]'); if (!det) return;
     var q = norm((FQ[key] || "").trim()), n = 0;
@@ -1004,7 +1015,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   document.addEventListener("keydown", function (ev) {
     var k = ev.target.dataset && ev.target.dataset.fq; if (!k) return;
     if (ev.key === "Enter") ev.preventDefault();
-    else if (ev.key === "Escape" && ev.target.value) { ev.target.value = ""; FQ[k] = ""; filtereOptionen(k); ev.stopPropagation(); }
+    else if (ev.key === "Escape") { ev.stopPropagation(); if (ev.target.value) { ev.target.value = ""; FQ[k] = ""; filtereOptionen(k); } else schalteFq(k); } // erst leeren, dann Feld schließen
   });
 
   function renderFilters(f) {
@@ -1020,14 +1031,15 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         var limit = sec.top && !SHOWALL[sec.key] ? sec.top : 999;
         var shown = opts.filter(function (o, i) { return i < limit || o.on; });
         // Alle Werte stehen im Dokument; die über dem Limit sind versteckt (data-mehr), damit das Suchfeld sie finden kann
-        body = (opts.length > 7 ? '<input type="search" class="sel fq" data-fq="' + sec.key + '" placeholder="' + sec.title + ' durchsuchen" aria-label="' + sec.title + ' durchsuchen" autocomplete="off" value="' + esc(FQ[sec.key] || "") + '">' : "") +
+        body = (opts.length > 7 && FQAN[sec.key] ? '<input type="search" class="sel fq" data-fq="' + sec.key + '" placeholder="' + sec.title + ' durchsuchen" aria-label="' + sec.title + ' durchsuchen" autocomplete="off" value="' + esc(FQ[sec.key] || "") + '">' : "") +
           opts.map(function (o, i) {
             return '<label class="opt"' + (i < limit || o.on ? "" : " data-mehr hidden") + '><input type="checkbox" data-f="' + sec.key + '" data-v="' + esc(o.v) + '"' + (o.on ? " checked" : "") + '><span class="t">' + esc(labelOf(sec.key, o.v)) + '</span><span class="c">' + o.n + "</span></label>";
           }).join("") + '<p class="fs-hint fq-leer" hidden>Kein passender Wert.</p>';
         if (opts.length > shown.length) body += '<button type="button" class="more-btn" data-showall="' + sec.key + '">' + (opts.length - shown.length) + " weitere anzeigen</button>";
         else if (sec.top && SHOWALL[sec.key]) body += '<button type="button" class="more-btn" data-showless="' + sec.key + '">weniger anzeigen</button>';
       }
-      return '<details class="fs" data-sec="' + sec.key + '"' + (OPEN[sec.key] || n ? " open" : "") + '><summary>' + sec.title +
+      var lupe = !sec.geo && !sec.range && opts.length > 7 ? '<button type="button" class="fq-btn" data-fqbtn="' + sec.key + '" aria-pressed="' + !!FQAN[sec.key] + '" aria-label="' + sec.title + ' durchsuchen" title="' + sec.title + ' durchsuchen"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></button>' : "";
+      return '<details class="fs" data-sec="' + sec.key + '"' + (OPEN[sec.key] || n || FQAN[sec.key] ? " open" : "") + '><summary>' + sec.title + lupe +
         (n ? '<span class="n">' + n + "</span>" : "") + '</summary><div class="fs-body">' + (sec.hint ? '<p class="fs-hint">' + sec.hint + "</p>" : "") + body + "</div></details>";
     }).join("");
     var fqFokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fq : null;
@@ -1499,7 +1511,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   function hatFilter() { return !!(state.merkmale.length || state.ohne.length || state.zutaten.length || state.typ.length || state.kantinen.length || state.preis || state.kcal || state.ort); }
   // "Neue Suche": Suchbegriff, Zeitraum und alle Filter weg, Cursor ins Suchfeld
   function neueSuche() {
-    filterLeeren(); FQ = {}; state.day = state.defaultDay; state.q = ""; track.pending = null;
+    filterLeeren(); FQ = {}; FQAN = {}; state.day = state.defaultDay; state.q = ""; track.pending = null;
     qsHide(); $("q").value = ""; $("clear").hidden = true; load(); $("q").focus();
   }
   $("q").addEventListener("input", function () {
@@ -1601,6 +1613,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("button");
     if (!b || b.disabled) return;
+    if (b.dataset.fqbtn) { ev.preventDefault(); schalteFq(b.dataset.fqbtn); return; } // preventDefault: die Überschrift soll dabei nicht zuklappen
     if (b.dataset.day) {
       var ziel = b.dataset.day === state.day && istZeitraum(state.day) ? state.defaultDay : b.dataset.day; // gewählten Zeitraum noch mal anklicken: zurück zum Ausgangstag
       track.send("clickFacet", { facetId: "tag", facetValue: ziel }); state.day = ziel; load();
