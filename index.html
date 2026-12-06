@@ -283,6 +283,12 @@ mark { background: color-mix(in srgb, var(--mustard) 28%, transparent); color: i
 
 footer { color: var(--muted); font-size: 0.8rem; display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 14px; }
 footer a { color: inherit; }
+/* Stadt- und Themenseiten (seiten.py): Überschrift der Themenseite und Links zwischen den Seiten */
+.thema { margin: 0 0 10px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+.thema a { font-family: var(--font-body); font-weight: 400; font-size: 0.88rem; color: var(--accent); margin-left: 4px; }
+.themen { color: var(--muted); font-size: 0.88rem; }
+.themen a { color: var(--accent); }
+.themen a[aria-current="page"] { color: var(--ink); font-weight: 600; text-decoration: none; }
 footer button.link { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .consent {
   position: fixed; z-index: 50; left: 12px; right: 12px; bottom: 12px; margin: 0 auto; max-width: 720px;
@@ -536,6 +542,8 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   var API = "https://qsc-dev.quasiris.de/api/v1/search/tbl/mittago";
   // Stadt der Seite: steht in den erzeugten Stadtseiten (seiten.py) als meta mittago-stadt und grenzt jede Suche auf die Stadt ein
   var STADT = (document.querySelector('meta[name="mittago-stadt"]') || {}).content || "";
+  // Themenseite (z. B. /erfurt/vegetarisch/): fester API-Filter der Seite als "feld=wert", gilt für jede Suche
+  var THEMA = ((document.querySelector('meta[name="mittago-filter"]') || {}).content || "").split("=");
   var SUGGEST = "https://qsc-dev.quasiris.de/api/v1/search/suggest/tbl/mittago";
   var ANALYTICS = "https://qsc-dev.quasiris.de/api/v1/analytics/tbl/mittago";
   // ---- Quasiris-Tracking -----------------------------------------------------
@@ -857,6 +865,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     if (opts.anonym || track.off || opts.neben) add("tracking", "notracking"); // eigener Standort oder Tracking aus: das Backend zeichnet die Anfrage nicht auf
     // mehrere Tage werden mit ODER verknüpft; ein Zeitraum ohne Tage darf nicht "alle Tage" heißen
     if (STADT) add("f.stadt", STADT);
+    if (THEMA.length === 2) add(THEMA[0], THEMA[1]);
     if (opts.tage) (opts.tage.length ? opts.tage : ["0000-00-00"]).forEach(function (t) { add("f.tag", t); });
     (opts.merkmale || []).forEach(function (v) { add("f.merkmale.and", v); });
     (opts.ohne || []).forEach(function (v) { add("f.frei_von.and", v); });
