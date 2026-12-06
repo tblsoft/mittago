@@ -308,7 +308,7 @@ details.more > summary:focus-visible { outline: 2px solid var(--accent); outline
 /* ---- Filter-Seitenleiste ---- */
 .side-head, .side-foot { display: none; }
 .side-body { display: grid; gap: 4px; }
-.fs-static { padding: 0 0 12px; display: grid; gap: 6px; }
+.fs-static { padding: 0 0 14px; display: grid; gap: 7px; }
 .fs-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 0 12px; border-top: 1px solid var(--line); }
 .active .pill { font: inherit; font-size: 0.8rem; display: inline-flex; gap: 6px; align-items: center; border: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); border-radius: 999px; padding: 3px 6px 3px 10px; cursor: pointer; }
@@ -341,8 +341,20 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23808a84' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2.5 4h11M4.5 8h7M6.5 12h3'/%3E%3C/svg%3E") no-repeat 12px center, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23808a84' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 12px center; background-color: var(--surface); } /* margin-left schiebt Sortierung und Liste|Karte nach rechts */
 .sort:hover { border-color: var(--accent); }
 .sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.side .check { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 2px 0 14px; font-size: 0.92rem; }
-.side .check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+/* Filterbereich als Karte (Desktop), "Jetzt geöffnet" als Schalter */
+@media (min-width: 900px) {
+  .side { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 14px 6px; scrollbar-color: var(--line) transparent; }
+}
+#gruppe { display: flex; background: var(--bg); }
+#gruppe button { flex: 1 1 auto; padding: 6px 8px; text-align: center; white-space: nowrap; }
+.side .check { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; padding: 11px 2px; border-top: 1px solid var(--line); font-weight: 600; font-size: 0.95rem; }
+.side .check input { -webkit-appearance: none; appearance: none; flex: none; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+.side .check input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; }
+.side .check input:checked { background: var(--accent); }
+.side .check input:checked::after { transform: translateX(16px); }
+.side .check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.opt { border-radius: 8px; padding: 5px 6px; margin: 0 -6px; }
+.opt:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .view { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
 .view button { font: inherit; font-weight: 600; font-size: 0.88rem; border: 0; background: none; color: var(--muted); padding: 6px 13px; cursor: pointer; }
 .view button[aria-pressed="true"] { background: var(--accent); color: #fff; }
