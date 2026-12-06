@@ -732,6 +732,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
 
   // Orte für die Umkreissuche: [id, Name, Gruppe, lat, lon]. Quasiris steht immer oben.
   var ORTE = [["quasiris", "Quasiris Office", "Rudolfstr. 55", 50.9720, 11.01171]].concat([["anger", "Anger", "Plätze", 50.97646, 11.03401], ["bruehler-garten", "Brühler Garten", "Plätze", 50.97363, 11.01986], ["domplatz", "Domplatz", "Plätze", 50.97755, 11.02282], ["fischmarkt-rathaus", "Fischmarkt / Rathaus", "Plätze", 50.97782, 11.02881], ["gothaer-platz", "Gothaer Platz", "Plätze", 50.97135, 11.01139], ["hauptbahnhof", "Hauptbahnhof", "Plätze", 50.97277, 11.03789], ["hirschgarten-staatskanzlei", "Hirschgarten / Staatskanzlei", "Plätze", 50.97357, 11.02882], ["juri-gagarin-ring-theater", "Juri-Gagarin-Ring / Theater", "Plätze", 50.97455, 11.01792], ["kraemerbruecke", "Krämerbrücke", "Plätze", 50.97875, 11.03094], ["leipziger-platz", "Leipziger Platz", "Plätze", 50.98135, 11.04178], ["nordstrand", "Nordstrand", "Plätze", 50.99855, 11.05187], ["petersberg", "Petersberg", "Plätze", 50.97881, 11.01862], ["stadtpark", "Stadtpark", "Plätze", 50.97012, 11.03843], ["wenigemarkt", "Wenigemarkt", "Plätze", 50.97863, 11.032], ["agentur-fuer-arbeit", "Agentur für Arbeit", "Institutionen", 50.95956, 11.04451], ["bundesarbeitsgericht", "Bundesarbeitsgericht", "Institutionen", 50.97748, 11.01457], ["fh-leipziger-strasse", "FH Leipziger Straße", "Institutionen", 50.99156, 11.05475], ["fh-schlueterstrasse", "FH Schlüterstraße", "Institutionen", 50.9855, 11.02445], ["fachhochschule-altonaer-str", "Fachhochschule (Altonaer Str.)", "Institutionen", 50.98502, 11.04276], ["flughafen-erfurt-weimar", "Flughafen Erfurt-Weimar", "Institutionen", 50.97927, 10.95865], ["hauptfriedhof", "Hauptfriedhof", "Institutionen", 50.97294, 10.99332], ["helios-klinikum", "Helios Klinikum", "Institutionen", 50.99268, 11.01345], ["ihk-erfurt", "IHK Erfurt", "Institutionen", 50.96339, 11.03296], ["justizzentrum-arbeitsgericht", "Justizzentrum / Arbeitsgericht", "Institutionen", 50.97561, 11.01376], ["mdr-landesfunkhaus-kika", "MDR Landesfunkhaus / KiKA", "Institutionen", 50.96226, 10.99576], ["messe-erfurt", "Messe Erfurt", "Institutionen", 50.95932, 10.98967], ["sparkasse-hauptverwaltung", "Sparkasse Hauptverwaltung", "Institutionen", 50.97139, 11.01698], ["stadtwerke-erfurt", "Stadtwerke Erfurt", "Institutionen", 50.98981, 11.02787], ["steigerwaldstadion", "Steigerwaldstadion", "Institutionen", 50.96016, 11.03728], ["thueringenpark", "Thüringenpark", "Institutionen", 51.00927, 10.99434], ["thueringer-landtag", "Thüringer Landtag", "Institutionen", 50.96398, 11.03442], ["thueringer-zoopark", "Thüringer Zoopark", "Institutionen", 51.02324, 11.02359], ["universitaet-erfurt", "Universität Erfurt", "Institutionen", 50.98921, 11.00902], ["egapark", "egapark", "Institutionen", 50.96477, 10.99765], ["andreasvorstadt", "Andreasvorstadt", "Stadtteile", 50.98813, 11.01206], ["bruehlervorstadt", "Brühlervorstadt", "Stadtteile", 50.97161, 10.99822], ["daberstedt", "Daberstedt", "Stadtteile", 50.96683, 11.05176], ["herrenberg", "Herrenberg", "Stadtteile", 50.95779, 11.06652], ["hochheim", "Hochheim", "Stadtteile", 50.9566, 11.00048], ["ilversgehofen", "Ilversgehofen", "Stadtteile", 50.99885, 11.03065], ["johannesvorstadt", "Johannesvorstadt", "Stadtteile", 50.99102, 11.04317], ["kraempfervorstadt", "Krämpfervorstadt", "Stadtteile", 50.981, 11.04617], ["loebervorstadt", "Löbervorstadt", "Stadtteile", 50.96425, 11.02666], ["marbach", "Marbach", "Stadtteile", 50.99679, 10.98758], ["melchendorf", "Melchendorf", "Stadtteile", 50.95013, 11.07053], ["moskauer-platz", "Moskauer Platz", "Stadtteile", 51.0117, 10.99915], ["rieth", "Rieth", "Stadtteile", 51.0041, 11.01491], ["roter-berg", "Roter Berg", "Stadtteile", 51.01798, 11.02121], ["wiesenhuegel", "Wiesenhügel", "Stadtteile", 50.95148, 11.06232]]);
+  if (STADT && STADT !== "Erfurt") ORTE = []; // die Ortsliste gilt nur für Erfurt; anderswo bleibt "Mein Standort"
   var RADIEN = [0.5, 1, 2, 5];
   function ortById(id) { for (var i = 0; i < ORTE.length; i++) if (ORTE[i][0] === id) return ORTE[i]; return null; }
   function km(a, b, c, d) { // Luftlinie in km (Haversine)
@@ -825,7 +826,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     state.kueche = get("kueche").filter(function (v) { return typeof v === "string" && v.length < 60; });
     var bb = hatUrl ? (p.get("bbox") || "").split(",").map(Number) : []; // Kartenausschnitt steht nur in der Adresse, nicht im Browser-Speicher
     if (bb.length === 4 && bb.every(isFinite) && bb[0] < bb[2] && bb[1] < bb[3]) state.bbox = bb;
-    state.kantinen = get("k").map(function (id) { return KANTINE[id]; }).filter(Boolean);
+    state.kantinen = get("k").map(function (id) { return KANTINE[id] || (typeof id === "string" && id.length < 80 ? id : null); }).filter(Boolean); // ohne feste Kennung steht der Name in der Adresse
     var g = hatUrl ? p.get("gruppe") : saved.gruppe;
     if (GRUPPEN[g]) state.gruppe = g;
     state.preis = parseRange(hatUrl ? p.get("preis") : saved.preis);
@@ -857,7 +858,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     state.nicht.forEach(function (v) { p.append("nz", v); });
     state.kueche.forEach(function (v) { p.append("kueche", v); });
     if (state.bbox) p.set("bbox", state.bbox.join(","));
-    state.kantinen.forEach(function (n) { var id = kantineId(n); if (id) p.append("k", id); });
+    state.kantinen.forEach(function (n) { p.append("k", kantineId(n) || n); });
     if (state.preis) p.set("preis", rangeStr(state.preis));
     if (state.kcal) p.set("kcal", rangeStr(state.kcal));
     if (state.gruppe !== "gast") p.set("gruppe", state.gruppe);
@@ -870,7 +871,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     try {
       localStorage.setItem("mittago.state", JSON.stringify({
         art: state.merkmale, ohne: state.ohne, z: state.zutaten, nz: state.nicht, kueche: state.kueche, typ: state.typ,
-        k: state.kantinen.map(kantineId).filter(Boolean), gruppe: state.gruppe,
+        k: state.kantinen.map(function (n) { return kantineId(n) || n; }), gruppe: state.gruppe,
         preis: rangeStr(state.preis), kcal: rangeStr(state.kcal), sort: state.sort, offen: state.offen,
         ort: state.ort === "standort" ? null : state.ort, r: state.radius // eigener Standort wird nicht gespeichert
       }));
@@ -937,7 +938,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     });
   }
   function current() {
-    return { q: state.q, tage: istZeitraum(state.day) ? tageIm(state.day) : [state.day], rows: istZeitraum(state.day) ? 500 : null, merkmale: state.merkmale, ohne: state.ohne,
+    return { q: state.q, tage: istZeitraum(state.day) ? tageIm(state.day) : [state.day], rows: istZeitraum(state.day) ? 1000 : null, merkmale: state.merkmale, ohne: state.ohne,
       zutaten: state.zutaten, nicht: state.nicht, kueche: state.kueche, bbox: state.bbox, typ: state.typ, kantinen: state.kantinen, preis: state.preis, kcal: state.kcal,
       geo: state.ort && state.here ? { lat: state.here[0], lon: state.here[1], r: state.radius } : null,
       anonym: state.ort === "standort" };
@@ -996,7 +997,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     { key: "merkmale", title: "Ernährung", list: "merkmale" },
     { key: "kueche", title: "Küche", baum: true },
     { key: "preis", title: "Preis", range: true },
-    { key: "kantine", title: "Kantinen", list: "kantinen" },
+    { key: "kantine", title: "Kantinen", list: "kantinen", top: 8 },
     { key: "zutaten", title: "Zutaten", list: "zutaten", top: 6, hint: "Durchgestrichener Kreis: Zutat ausschließen." },
     { key: "frei_von", title: "Frei von", list: "ohne", hint: "Nur Kantinen mit Allergenangabe." },
     { key: "kcal", title: "Kalorien", stufen: true, hint: "Pro Portion, teils geschätzt." },
@@ -1007,7 +1008,10 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   function optionsFor(sec, f) {
     var sel = state[sec.list], vals;
     if (sec.key === "merkmale") vals = MERKMAL_ORDER;
-    else if (sec.key === "kantine") vals = ORDER.map(function (id) { return KANTINE[id]; });
+    else if (sec.key === "kantine") { // bekannte Kantinen in fester Reihenfolge, alle weiteren aus der Facette (nach Trefferzahl)
+      vals = ORDER.map(function (id) { return KANTINE[id]; }).filter(Boolean);
+      (f.kantine || []).forEach(function (x) { if (vals.indexOf(x.value) < 0) vals.push(x.value); });
+    }
     else if (sec.key === "frei_von") vals = Object.keys(LABEL.frei_von);
     else if (sec.key === "gerichtstyp") vals = Object.keys(LABEL.gerichtstyp).filter(function (t) { return t !== "offen"; });
     else vals = (f[sec.key] || []).map(function (v) { return v.value; });
@@ -1048,7 +1052,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
       return '<button type="button" class="rad" data-radius="' + r + '" aria-pressed="' + (state.radius === r) + '"' + (state.ort ? "" : " disabled") + ">" + (r < 1 ? r * 1000 + " m" : r + " km") + "</button>";
     }).join("");
     return '<label class="fs-hint" for="ortq">Mittelpunkt</label>' +
-      '<div class="combo"><input id="ortq" class="sel" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ortlist" autocomplete="off" placeholder="Ort suchen, z. B. Domplatz" value="' + esc(state.ort ? ortName(state.ort) : "") + '">' +
+      '<div class="combo"><input id="ortq" class="sel" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ortlist" autocomplete="off" placeholder="' + (ORTE.length ? "Ort suchen, z. B. Domplatz" : "Mein Standort wählen") + '" value="' + esc(state.ort ? ortName(state.ort) : "") + '">' +
       (state.ort ? '<button type="button" class="combo-x" id="ortx" aria-label="Ort entfernen">×</button>' : "") +
       '<ul id="ortlist" class="combo-list" role="listbox" hidden></ul></div>' +
       '<div class="rads" role="group" aria-label="Radius">' + radios + "</div>" +
@@ -1566,7 +1570,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     meldung = m;
     var f = $("meldenForm"), h;
     if (m.art === "vorschlag") {
-      h = '<h2 id="meldenTitel">Kantine vorschlagen</h2><p>Welche Kantine oder welcher Mittagstisch in Erfurt fehlt?</p>' +
+      h = '<h2 id="meldenTitel">Kantine vorschlagen</h2><p>Welche Kantine oder welcher Mittagstisch in ' + esc(STADT || "Erfurt") + ' fehlt?</p>' +
         '<label for="mName">Name</label><input id="mName" required maxlength="80" autocomplete="off">' +
         '<label for="mOrt">Adresse oder Link zur Seite (optional)</label><input id="mOrt" maxlength="200" autocomplete="off">' +
         '<label for="mText">Hinweis (optional)</label><textarea id="mText" maxlength="300"></textarea>';
