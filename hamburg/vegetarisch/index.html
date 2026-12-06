@@ -571,6 +571,13 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   var STADT = (document.querySelector('meta[name="mittago-stadt"]') || {}).content || "";
   // Themenseite (z. B. /erfurt/vegetarisch/): fester API-Filter der Seite als "feld=wert", gilt für jede Suche
   var THEMA = ((document.querySelector('meta[name="mittago-filter"]') || {}).content || "").split("=");
+  // Adressteil einer Stadt, gleiche Regel wie slug() in seiten.py
+  function stadtSlug(n) { return n.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+  var SLUG = STADT ? stadtSlug(STADT) : "";
+  // gemerkte Filter gelten je Stadt; die gewählte Stadt merkt sich die Startadresse (eine Vorliebe, kein Standort)
+  var STATE_KEY = "mittago.state" + (SLUG ? "." + SLUG : "");
+  if (SLUG) { try { localStorage.setItem("mittago.stadt", SLUG); } catch (e) {} }
+  var STAEDTE = []; // aus der Facette stadt der Such-API
   var SUGGEST = "https://qsc-dev.quasiris.de/api/v1/search/suggest/tbl/mittago";
   var ANALYTICS = "https://qsc-dev.quasiris.de/api/v1/analytics/tbl/mittago";
   // ---- Quasiris-Tracking -----------------------------------------------------
@@ -818,7 +825,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     var keys = ["art", "k", "q", "tag", "ohne", "z", "nz", "kueche", "bbox", "typ", "preis", "kcal", "gruppe", "ort", "r", "sort", "offen", "ansicht", "kantine"];
     var hatUrl = keys.some(function (k) { return p.has(k); });
     var saved = {};
-    if (!hatUrl) { try { saved = JSON.parse(localStorage.getItem("mittago.state") || "{}") || {}; } catch (e) { saved = {}; } }
+    if (!hatUrl) { try { saved = JSON.parse(localStorage.getItem(STATE_KEY) || (SLUG === "erfurt" && localStorage.getItem("mittago.state")) || "{}") || {}; } catch (e) { saved = {}; } }
     var get = function (k) { return hatUrl ? p.getAll(k) : (saved[k] || []); };
     state.merkmale = get("art").filter(function (v) { return LABEL.merkmale[v]; });
     state.ohne = get("ohne").filter(function (v) { return LABEL.frei_von[v]; });
@@ -871,7 +878,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     var qs = p.toString();
     history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
     try {
-      localStorage.setItem("mittago.state", JSON.stringify({
+      localStorage.setItem(STATE_KEY, JSON.stringify({
         art: state.merkmale, ohne: state.ohne, z: state.zutaten, nz: state.nicht, kueche: state.kueche, typ: state.typ,
         k: state.kantinen.map(function (n) { return kantineId(n) || n; }), gruppe: state.gruppe,
         preis: rangeStr(state.preis), kcal: rangeStr(state.kcal), sort: state.sort, offen: state.offen,
@@ -1053,7 +1060,10 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     var radios = RADIEN.map(function (r) {
       return '<button type="button" class="rad" data-radius="' + r + '" aria-pressed="' + (state.radius === r) + '"' + (state.ort ? "" : " disabled") + ">" + (r < 1 ? r * 1000 + " m" : r + " km") + "</button>";
     }).join("");
-    return '<label class="fs-hint" for="ortq">Mittelpunkt</label>' +
+    var stadt = STAEDTE.length > 1 ? '<label class="fs-hint" for="stadtwahl">Stadt</label><select id="stadtwahl" class="sel">' + STAEDTE.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (n === STADT ? " selected" : "") + ">" + esc(n) + "</option>";
+    }).join("") + "</select>" : "";
+    return stadt + '<label class="fs-hint" for="ortq">Mittelpunkt</label>' +
       '<div class="combo"><input id="ortq" class="sel" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ortlist" autocomplete="off" placeholder="' + (ORTE.length ? "Ort suchen, z. B. " + (STADT && STADT !== "Erfurt" ? ORTE[0][1] : "Domplatz") : "Mein Standort wählen") + '" value="' + esc(state.ort ? ortName(state.ort) : "") + '">' +
       (state.ort ? '<button type="button" class="combo-x" id="ortx" aria-label="Ort entfernen">×</button>' : "") +
       '<ul id="ortlist" class="combo-list" role="listbox" hidden></ul></div>' +
@@ -1198,6 +1208,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   });
 
   function renderFilters(f) {
+    if (f.stadt && f.stadt.length) STAEDTE = f.stadt.map(function (x) { return x.value; }).sort(function (a, b) { return a.localeCompare(b, "de"); });
     var focus = document.activeElement && document.activeElement.dataset ? { f: document.activeElement.dataset.f, v: document.activeElement.dataset.v } : null;
     var html = SECS.map(function (sec) {
       var body, n = activeCount(sec);
@@ -1794,6 +1805,10 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   // Checkboxen in der Seitenleiste
   document.addEventListener("change", function (ev) {
     var t = ev.target;
+    if (t.id === "stadtwahl") { // andere Stadt: auf deren Seite wechseln
+      if (t.value !== STADT) { track.send("clickFacet", { facetId: "stadt", facetValue: t.value }); location.href = (THEMA.length === 2 ? "../../" : "../") + stadtSlug(t.value) + "/"; }
+      return;
+    }
     if (t.type === "checkbox" && t.dataset.f === "kueche") {
       if (t.checked) track.send("clickFacet", { facetId: "kueche", facetValue: t.dataset.v });
       waehleKueche(t.dataset.v, last ? last.facets : {}); load();
