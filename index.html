@@ -2,10 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<!--NUR-WURZEL--><script>location.replace("erfurt/" + location.search + location.hash); /* Einstieg ohne Stadt: vorerst Erfurt. seiten.py entfernt diesen Block in den Stadtseiten. */</script><!--/NUR-WURZEL-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mittagessen in Erfurt heute – Speisepläne der Kantinen und Mensen | mittago</title>
 <meta name="description" content="Was gibt es heute zum Mittag in Erfurt? mittago zeigt die aktuellen Speisepläne der Kantinen und Mensen mit Preisen, Öffnungszeiten und Karte. Suche nach Gerichten, Filter für vegetarisch, Preis und Umkreis.">
-<link rel="canonical" href="https://tblsoft.github.io/mittago/">
+<link rel="canonical" href="https://tblsoft.github.io/mittago/erfurt/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="mittago">
 <meta property="og:locale" content="de_DE">
@@ -533,6 +534,8 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   // Alle Filter laufen über die QSC-Such-API. Der Browser baut nur die Anfrage und gruppiert die Anzeige.
   // ODER: f.<feld>=a&f.<feld>=b   UND: f.<feld>.and=a&f.<feld>.and=b
   var API = "https://qsc-dev.quasiris.de/api/v1/search/tbl/mittago";
+  // Stadt der Seite: steht in den erzeugten Stadtseiten (seiten.py) als meta mittago-stadt und grenzt jede Suche auf die Stadt ein
+  var STADT = (document.querySelector('meta[name="mittago-stadt"]') || {}).content || "";
   var SUGGEST = "https://qsc-dev.quasiris.de/api/v1/search/suggest/tbl/mittago";
   var ANALYTICS = "https://qsc-dev.quasiris.de/api/v1/analytics/tbl/mittago";
   // ---- Quasiris-Tracking -----------------------------------------------------
@@ -802,7 +805,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   function rangeStr(r) { return r ? r[0] + "-" + r[1] : null; }
   var TITEL = document.title;
   function writeState() {
-    document.title = state.q ? "„" + state.q + "“ – Mittagessen in Erfurt | mittago" : TITEL; // Suchbegriff im Tab und in geteilten Links
+    document.title = state.q ? "„" + state.q + "“ – Mittagessen in " + (STADT || "Erfurt") + " | mittago" : TITEL; // Suchbegriff im Tab und in geteilten Links
     var p = new URLSearchParams();
     if (state.q) p.set("q", state.q);
     if (istZeitraum(state.day)) p.set("tag", state.day);
@@ -853,6 +856,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     }
     if (opts.anonym || track.off || opts.neben) add("tracking", "notracking"); // eigener Standort oder Tracking aus: das Backend zeichnet die Anfrage nicht auf
     // mehrere Tage werden mit ODER verknüpft; ein Zeitraum ohne Tage darf nicht "alle Tage" heißen
+    if (STADT) add("f.stadt", STADT);
     if (opts.tage) (opts.tage.length ? opts.tage : ["0000-00-00"]).forEach(function (t) { add("f.tag", t); });
     (opts.merkmale || []).forEach(function (v) { add("f.merkmale.and", v); });
     (opts.ohne || []).forEach(function (v) { add("f.frei_von.and", v); });
