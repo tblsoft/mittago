@@ -375,6 +375,30 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .opt .t { flex: 1; min-width: 0; }
 .opt .c { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .opt input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chips { display: flex; gap: 8px; margin: -2px 0 14px; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { font: inherit; font-size: 0.86rem; white-space: nowrap; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.chip:focus-visible, .ast-btn:focus-visible, .nicht-btn:focus-visible, .bereich-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Baum-Filter (Küche): Pfeil klappt die Unterpunkte auf, Haken auf der oberen Ebene wählt alle */
+.ast-kopf { display: flex; align-items: center; gap: 2px; }
+.ast-kopf .opt { flex: 1; min-width: 0; }
+.ast-btn, .ast-leer { flex: none; width: 24px; height: 28px; }
+.ast-btn { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); border-radius: 8px; cursor: pointer; }
+.ast-btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); }
+.ast-btn svg { transition: transform .15s; }
+.ast-btn[aria-expanded="true"] svg { transform: rotate(90deg); }
+.ast-kinder { margin-left: 11px; padding-left: 21px; border-left: 1px solid var(--line); }
+/* Ausschluss: Zutat per Knopf ausschließen */
+.nicht-btn { flex: none; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); border-radius: 50%; cursor: pointer; opacity: .5; }
+.nicht-btn:hover, .nicht-btn:focus-visible { opacity: 1; color: var(--pork); }
+.nicht-btn[aria-pressed="true"] { opacity: 1; color: var(--surface); background: var(--pork); }
+.opt.aus .t { text-decoration: line-through; color: var(--muted); }
+/* Kartenausschnitt als Filter */
+.map-box { position: relative; }
+.bereich-btn { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 500; font: inherit; font-size: 0.88rem; font-weight: 600; white-space: nowrap; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 2px 10px rgba(0,0,0,.25); cursor: pointer; }
+.bereich-btn[hidden] { display: none; }
 .more-btn { font: inherit; font-size: 0.85rem; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 4px 0; justify-self: start; }
 .results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
 .results-head .status { flex: 0 1 auto; }
@@ -515,7 +539,8 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
         <button type="button" class="plus-btn" data-vorschlag="1" aria-label="Kantine vorschlagen" title="Fehlt eine Kantine oder ein Mittagstisch? Hier vorschlagen.">+</button>
         <button type="button" class="filter-btn" id="openside">Filter<span class="badge" id="nfilter" hidden></span></button>
       </div>
-      <div id="mapwrap" hidden><div id="map" role="region" aria-label="Karte der Kantinen"></div><p class="map-note" id="mapnote"></p></div>
+      <div class="chips" id="chips" role="group" aria-label="Schnellfilter"></div>
+      <div id="mapwrap" hidden><div class="map-box"><div id="map" role="region" aria-label="Karte der Kantinen"></div><button type="button" class="bereich-btn" id="bereich" hidden>In diesem Bereich suchen</button></div><p class="map-note" id="mapnote"></p></div>
       <main id="list" aria-live="polite"><div style="display:grid;gap:14px" data-statisch="2026-12-07"><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Montag, 07.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>Kantine Eberhardt (SAE)</h3><span class="where">Mo–Fr 07:00–14:00 · Paul-Schäfer-Straße 1, 99086 Erfurt</span></div></div><div class="dish"><span class="name">Hackfleischsoße auf Nudeln</span><span class="price">3,60 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Sparkasse Kantine</h3><span class="where">Brühler Str. 45, 99084 Erfurt</span></div></div><div class="dish"><span class="name">Kasselerkammbraten, Bratenjus, Rahmwirsing, Kartoffelklöße</span><span class="price">9,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>cafeteria.ERFURT (Sportklinik)</h3><span class="where">Mo–Do 08:00–14:00, Fr 08:00–13:30 · Am Urbicher Kreuz 7, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Schichtkraut mit Kartoffeln</span><span class="price">7,00 €</span></div><div class="dish"><span class="name">Wurstgulasch mit Nudeln</span><span class="price">8,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Nordhäuser Straße (Uni)</h3><span class="where">Mo–Fr 10:00–15:00 · Nordhäuser Straße 63, 99089 Erfurt</span></div></div><div class="dish"><span class="name">Sellerie-Knusperschnitzel, Kräutersoße, Kartoffelpüree, 1 Weißkohlsalat oder 1 Birchler Müsli</span><span class="price">7,60 €</span></div><div class="dish"><span class="name">Hähnchenschnitzel, Chili-Hollandaise, Pommes frites</span><span class="price">8,10 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Dienstag, 08.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>Kantine Eberhardt (SAE)</h3><span class="where">Mo–Fr 07:00–14:00 · Paul-Schäfer-Straße 1, 99086 Erfurt</span></div></div><div class="dish"><span class="name">Gyros mit Brötchen</span><span class="price">3,60 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Essecke Melexis</h3><span class="where">Mo–Fr 11:00–13:30 · Konrad-Zuse-Straße 15, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Thüringer Nudelpfanne mit Schweinefleisch, Kraut und Zwiebeln</span><span class="price">7,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>cafeteria.ERFURT (Sportklinik)</h3><span class="where">Mo–Do 08:00–14:00, Fr 08:00–13:30 · Am Urbicher Kreuz 7, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Heiße Knacker mit Grünkohl und Kartoffeln</span><span class="price">7,00 €</span></div><div class="dish"><span class="name">BBQ Ribs mit Pommes frites und Weißkrautsalat</span><span class="price">8,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Fleischerei Stern</h3><span class="where">Mo geschlossen, Di–Do 07:00–16:00, Fr 07:00–18:00 · Iderhoffstraße 9, 99085 Erfurt</span></div></div><div class="dish"><span class="name">Putenschnitzel mit Blumenkohl und Sauce Hollandaise dazu Pommes oder Kartoffeln</span><span class="price">7,50 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Altonaer Straße (FH)</h3><span class="where">Mo–Fr 11:00–14:30 · Altonaer Straße 25, 99085 Erfurt</span></div></div><div class="dish"><span class="name">Currywurst mit Currysoße und Pommes Frites, dazu eine Beilage</span><span class="price">7,30 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Nordhäuser Straße (Uni)</h3><span class="where">Mo–Fr 10:00–15:00 · Nordhäuser Straße 63, 99089 Erfurt</span></div></div><div class="dish"><span class="name">Köttbullar vom Rind und Schwein, mit Preiselbeersoße, Brokkoligemüse, Kartoffelpüree</span><span class="price">7,60 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Victor&#x27;s Residenz-Hotel</h3><span class="where">Mo–Fr 12:00–14:00 · Häßlerstraße 17, 99096 Erfurt</span></div></div><div class="dish"><span class="name">Grützwurst mit Sauerkraut, Salzkartoffeln, Beilagen Salat</span><span class="price">11,50 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Mittwoch, 09.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>Kantine Eberhardt (SAE)</h3><span class="where">Mo–Fr 07:00–14:00 · Paul-Schäfer-Straße 1, 99086 Erfurt</span></div></div><div class="dish"><span class="name">Kaßlerbraten Sauerkraut Kartoffeln</span><span class="price">7,80 €</span></div><div class="dish"><span class="name">Eisbein Sauerkraut Kartoffeln</span><span class="price">7,80 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Essecke Melexis</h3><span class="where">Mo–Fr 11:00–13:30 · Konrad-Zuse-Straße 15, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Königsberger Klopse mit Rote-Bete-Salat und Kartoffeln</span><span class="price">7,00 €</span></div><div class="dish"><span class="name">Thüringer Kartoffelsuppe mit Bratwurststückchen</span><span class="price"></span></div></section><section class="tray"><div class="tray-head"><div><h3>Sparkasse Kantine</h3><span class="where">Brühler Str. 45, 99084 Erfurt</span></div></div><div class="dish"><span class="name">Wildgulasch, Preiselbeer, Wacholder, Rosenkohl, Speck, Zwiebeln, Kartoffelklöße</span><span class="price">10,60 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>cafeteria.ERFURT (Sportklinik)</h3><span class="where">Mo–Do 08:00–14:00, Fr 08:00–13:30 · Am Urbicher Kreuz 7, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Griechische Nudel - Hackpfanne</span><span class="price">6,00 €</span></div><div class="dish"><span class="name">Schnitzel mit Rahmchampignons und Kartoffeln</span><span class="price">8,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Altonaer Straße (FH)</h3><span class="where">Mo–Fr 11:00–14:30 · Altonaer Straße 25, 99085 Erfurt</span></div></div><div class="dish"><span class="name">Hähnchenschnitzel dazu Bratensoße, Kaisergemüse und Pommes frites</span><span class="price">8,10 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Cafeteria Leipziger Straße (FH)</h3><span class="where">Mo–Fr 08:00–14:00 · Leipziger Straße 77, 99085 Erfurt</span></div></div><div class="dish"><span class="name">Hähnchenschnitzel dazu Bratensoße, Kaisergemüse und Kartoffeln</span><span class="price">7,60 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Cafeteria Schlüterstraße (FH)</h3><span class="where">Mo–Fr 09:30–14:00 · Schlüterstraße 1, 99089 Erfurt</span></div></div><div class="dish"><span class="name">Hähnchenschnitzel dazu Bratensoße, Kaisergemüse und Kartoffeln</span><span class="price">7,60 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Victor&#x27;s Residenz-Hotel</h3><span class="where">Mo–Fr 12:00–14:00 · Häßlerstraße 17, 99096 Erfurt</span></div></div><div class="dish"><span class="name">Deftiger Erbseneintopf mit Rauchfleisch</span><span class="price">11,50 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Donnerstag, 10.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>Essecke Melexis</h3><span class="where">Mo–Fr 11:00–13:30 · Konrad-Zuse-Straße 15, 99099 Erfurt</span></div></div><div class="dish"><span class="name">XXL-Schweineschnitzel mit Pommes Frites und Salat</span><span class="price">8,50 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Sparkasse Kantine</h3><span class="where">Brühler Str. 45, 99084 Erfurt</span></div></div><div class="dish"><span class="name">Köttbular Rind, Schwein, Buttererbsen, Kartoffelpüree</span><span class="price">8,00 €</span></div><div class="dish"><span class="name">Cordon Bleu, Hähnchenbrust, Schinken, Käse, Zitrone, Bratenjus, Kaisergemüse, Kartoffelspalten</span><span class="price">9,30 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Altonaer Straße (FH)</h3><span class="where">Mo–Fr 11:00–14:30 · Altonaer Straße 25, 99085 Erfurt</span></div></div><div class="dish"><span class="name">Käsehackbraten mit Karotten und Petersilienkartoffeln</span><span class="price">6,80 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Nordhäuser Straße (Uni)</h3><span class="where">Mo–Fr 10:00–15:00 · Nordhäuser Straße 63, 99089 Erfurt</span></div></div><div class="dish"><span class="name">ab 10:00 Uhr Pastateller: Nudelpfanne mit Tomaten, Rucola und Hirtenkäse, Spirelli, Spinat-Frischkäsesoße, Grünkern-Gemüsebolognese Reibekäsealternative, Reibekäse</span><span class="price">6,80 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Freitag, 11.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>Essecke Melexis</h3><span class="where">Mo–Fr 11:00–13:30 · Konrad-Zuse-Straße 15, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Schweinegeschnetzeltes „Mexico“ mit Bohnen, Mais, Chili und Reis</span><span class="price">7,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>cafeteria.ERFURT (Sportklinik)</h3><span class="where">Mo–Do 08:00–14:00, Fr 08:00–13:30 · Am Urbicher Kreuz 7, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Linseneintopf mit Wiener und Brot sowie Dessert oder Salat</span><span class="price">6,00 €</span></div><div class="dish"><span class="name">Geschnetzeltes vom Schwein mit Nudeln</span><span class="price">7,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Altonaer Straße (FH)</h3><span class="where">Mo–Fr 11:00–14:30 · Altonaer Straße 25, 99085 Erfurt</span></div></div><div class="dish"><span class="name">Gemüseköttbullar mit buntem Gemüse, Pilzsoße und Kartoffelpüree</span><span class="price">6,80 €</span></div><div class="dish"><span class="name">Schweinesteak mit Tomate und Mozzarella überbacken, dazu Buttererbsen und Pommes frites</span><span class="price">7,60 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Cafeteria Leipziger Straße (FH)</h3><span class="where">Mo–Fr 08:00–14:00 · Leipziger Straße 77, 99085 Erfurt</span></div></div><div class="dish"><span class="name">Gemüseköttbullar mit buntem Gemüse, Pilzsoße und Kartoffelpüree</span><span class="price">6,80 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Cafeteria Schlüterstraße (FH)</h3><span class="where">Mo–Fr 09:30–14:00 · Schlüterstraße 1, 99089 Erfurt</span></div></div><div class="dish"><span class="name">Gemüseköttbullar mit buntem Gemüse, Pilzsoße und Kartoffelpüree</span><span class="price">6,80 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Nordhäuser Straße (Uni)</h3><span class="where">Mo–Fr 10:00–15:00 · Nordhäuser Straße 63, 99089 Erfurt</span></div></div><div class="dish"><span class="name">Bratwurst, Bratensoße, Senf, Sauerkraut, Kartoffelstampf</span><span class="price">7,60 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Montag, 14.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>cafeteria.ERFURT (Sportklinik)</h3><span class="where">Mo–Do 08:00–14:00, Fr 08:00–13:30 · Am Urbicher Kreuz 7, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Hackklops mit Mischgemüse und Kartoffeln</span><span class="price">8,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Nordhäuser Straße (Uni)</h3><span class="where">Mo–Fr 10:00–15:00 · Nordhäuser Straße 63, 99089 Erfurt</span></div></div><div class="dish"><span class="name">ab 10:00 Uhr Pastateller: Gnocchi Formaggio, Tagliatelle, Karotten-Kokos-Cremesoße, Bolognese von roten Linsen, Reibekäsealternative, Reibekäse</span><span class="price">6,80 €</span></div><div class="dish"><span class="name">Putenschnitzel, Peperonatasoße, Pommes frites</span><span class="price">8,10 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Dienstag, 15.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>Mensa Nordhäuser Straße (Uni)</h3><span class="where">Mo–Fr 10:00–15:00 · Nordhäuser Straße 63, 99089 Erfurt</span></div></div><div class="dish"><span class="name">Plant-Based Currywurst, Currysoße, Pommes frites</span><span class="price">6,80 €</span></div><div class="dish"><span class="name">Kasselerkammbraten mit Soße, Karottengemüse, Kartoffeln</span><span class="price">7,60 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Mittwoch, 16.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>cafeteria.ERFURT (Sportklinik)</h3><span class="where">Mo–Do 08:00–14:00, Fr 08:00–13:30 · Am Urbicher Kreuz 7, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Schnitzel mit Röstitalern und Möhrengemüse</span><span class="price">8,00 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Donnerstag, 17.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>Mensa Altonaer Straße (FH)</h3><span class="where">Mo–Fr 11:00–14:30 · Altonaer Straße 25, 99085 Erfurt</span></div></div><div class="dish"><span class="name">Paprika-Rahmschnitzel aus dem Ofen, dazu Kartoffelwedges</span><span class="price">7,60 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Nordhäuser Straße (Uni)</h3><span class="where">Mo–Fr 10:00–15:00 · Nordhäuser Straße 63, 99089 Erfurt</span></div></div><div class="dish"><span class="name">Kohlroulade, Schweinebratensoße, Petersilienkartoffeln</span><span class="price">6,80 €</span></div></section><h2 class="day-title">Schwein, Schnitzel und Braten zum Mittag in Erfurt am Freitag, 18.12.2026</h2><section class="tray"><div class="tray-head"><div><h3>cafeteria.ERFURT (Sportklinik)</h3><span class="where">Mo–Do 08:00–14:00, Fr 08:00–13:30 · Am Urbicher Kreuz 7, 99099 Erfurt</span></div></div><div class="dish"><span class="name">Cordon bleu mit Kartoffelsalat</span><span class="price">7,00 €</span></div><div class="dish"><span class="name">Königsberger Klopse mit Kapernsoße, Rote Beete und Kartoffeln</span><span class="price">8,00 €</span></div></section><section class="tray"><div class="tray-head"><div><h3>Mensa Nordhäuser Straße (Uni)</h3><span class="where">Mo–Fr 10:00–15:00 · Nordhäuser Straße 63, 99089 Erfurt</span></div></div><div class="dish"><span class="name">ab 10:00 Uhr Pastateller: Spaghettipizza, Schleifen Nudeln, Basilikum-Frischkäse-Soße, Grünkernbolognese, Reibekäsealternative, Reibekäse</span><span class="price">6,80 €</span></div></section></div></main>
       <noscript><p>mittago zeigt die aktuellen Speisepläne der Kantinen und Mensen in Erfurt: Gerichte des Tages mit Preisen, Öffnungszeiten und Karte. Für Suche, Filter und die Tagesliste wird JavaScript benötigt.</p></noscript>
       <p class="vorschlag">Fehlt eine Kantine oder ein Mittagstisch? <button type="button" class="linkbtn" data-vorschlag="1">Kantine vorschlagen</button></p>
@@ -721,6 +746,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   var state = {
     day: null, defaultDay: null, urlDay: null, tage: [], seq: 0, q: "",
     gruppe: "gast", merkmale: [], ohne: [], zutaten: [], typ: [], kantinen: [],
+    kueche: [], nicht: [], bbox: null, // kueche: Pfade des Baums ("Asiatisch", "Asiatisch/Indisch"); nicht: ausgeschlossene Zutaten; bbox: Kartenausschnitt [Süd, West, Nord, Ost]
     preis: null, kcal: null, // [von, bis] als Stufen-Untergrenzen; null = alles
     sort: "", offen: false, // sort: "" (Standard), "preis" oder "name"; offen: heute geschlossene Kantinen ausblenden
     ort: null, radius: 1, here: null // ort: Orts-id oder "standort"; here: [lat, lon] des Mittelpunkts
@@ -786,7 +812,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   // ---- Zustand: URL (Lesezeichen) vor Browser-Speicher ----------------------
   (function readState() {
     var p = new URLSearchParams(location.search);
-    var keys = ["art", "k", "q", "tag", "ohne", "z", "typ", "preis", "kcal", "gruppe", "ort", "r", "sort", "offen", "ansicht", "kantine"];
+    var keys = ["art", "k", "q", "tag", "ohne", "z", "nz", "kueche", "bbox", "typ", "preis", "kcal", "gruppe", "ort", "r", "sort", "offen", "ansicht", "kantine"];
     var hatUrl = keys.some(function (k) { return p.has(k); });
     var saved = {};
     if (!hatUrl) { try { saved = JSON.parse(localStorage.getItem("mittago.state") || "{}") || {}; } catch (e) { saved = {}; } }
@@ -795,6 +821,10 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     state.ohne = get("ohne").filter(function (v) { return LABEL.frei_von[v]; });
     state.zutaten = get("z").filter(function (v) { return LABEL.zutaten[v]; });
     state.typ = get("typ").filter(function (v) { return LABEL.gerichtstyp[v]; });
+    state.nicht = get("nz").filter(function (v) { return LABEL.zutaten[v] && state.zutaten.indexOf(v) < 0; });
+    state.kueche = get("kueche").filter(function (v) { return typeof v === "string" && v.length < 60; });
+    var bb = hatUrl ? (p.get("bbox") || "").split(",").map(Number) : []; // Kartenausschnitt steht nur in der Adresse, nicht im Browser-Speicher
+    if (bb.length === 4 && bb.every(isFinite) && bb[0] < bb[2] && bb[1] < bb[3]) state.bbox = bb;
     state.kantinen = get("k").map(function (id) { return KANTINE[id]; }).filter(Boolean);
     var g = hatUrl ? p.get("gruppe") : saved.gruppe;
     if (GRUPPEN[g]) state.gruppe = g;
@@ -824,6 +854,9 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     state.ohne.forEach(function (v) { p.append("ohne", v); });
     state.zutaten.forEach(function (v) { p.append("z", v); });
     state.typ.forEach(function (v) { p.append("typ", v); });
+    state.nicht.forEach(function (v) { p.append("nz", v); });
+    state.kueche.forEach(function (v) { p.append("kueche", v); });
+    if (state.bbox) p.set("bbox", state.bbox.join(","));
     state.kantinen.forEach(function (n) { var id = kantineId(n); if (id) p.append("k", id); });
     if (state.preis) p.set("preis", rangeStr(state.preis));
     if (state.kcal) p.set("kcal", rangeStr(state.kcal));
@@ -836,7 +869,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
     try {
       localStorage.setItem("mittago.state", JSON.stringify({
-        art: state.merkmale, ohne: state.ohne, z: state.zutaten, typ: state.typ,
+        art: state.merkmale, ohne: state.ohne, z: state.zutaten, nz: state.nicht, kueche: state.kueche, typ: state.typ,
         k: state.kantinen.map(kantineId).filter(Boolean), gruppe: state.gruppe,
         preis: rangeStr(state.preis), kcal: rangeStr(state.kcal), sort: state.sort, offen: state.offen,
         ort: state.ort === "standort" ? null : state.ort, r: state.radius // eigener Standort wird nicht gespeichert
@@ -873,10 +906,15 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     (opts.ohne || []).forEach(function (v) { add("f.frei_von.and", v); });
     (opts.zutaten || []).forEach(function (v) { add("f.zutaten", v); });
     (opts.typ || []).forEach(function (v) { add("f.gerichtstyp", v); });
+    (opts.nicht || []).forEach(function (v) { add("f.zutaten.not", v); }); // Ausschluss
+    (opts.kueche || []).forEach(function (v) { add("f.kueche", v); }); // Baum: Pfade, mit ODER verknüpft
     (opts.kantinen || []).forEach(function (v) { add("f.kantine", v); });
     if (opts.preis) stufen(PREIS, opts.preis).forEach(function (v) { add("f.preis_stufe", v); });
     if (opts.kcal) stufen(KCAL, opts.kcal).forEach(function (v) { add("f.kcal_stufe", v); });
-    if (opts.geo) { // Umkreis als Rechteck über die Slider-Facetten lat/lon
+    if (opts.bbox) { // Kartenausschnitt
+      add("f.lat.range", opts.bbox[0] + "," + opts.bbox[2]);
+      add("f.lon.range", opts.bbox[1] + "," + opts.bbox[3]);
+    } else if (opts.geo) { // Umkreis als Rechteck über die Slider-Facetten lat/lon
       var dLat = opts.geo.r / 111.32, dLon = opts.geo.r / (111.32 * Math.cos(opts.geo.lat * Math.PI / 180));
       add("f.lat.range", (opts.geo.lat - dLat).toFixed(5) + "," + (opts.geo.lat + dLat).toFixed(5));
       add("f.lon.range", (opts.geo.lon - dLon).toFixed(5) + "," + (opts.geo.lon + dLon).toFixed(5));
@@ -900,7 +938,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   }
   function current() {
     return { q: state.q, tage: istZeitraum(state.day) ? tageIm(state.day) : [state.day], rows: istZeitraum(state.day) ? 500 : null, merkmale: state.merkmale, ohne: state.ohne,
-      zutaten: state.zutaten, typ: state.typ, kantinen: state.kantinen, preis: state.preis, kcal: state.kcal,
+      zutaten: state.zutaten, nicht: state.nicht, kueche: state.kueche, bbox: state.bbox, typ: state.typ, kantinen: state.kantinen, preis: state.preis, kcal: state.kcal,
       geo: state.ort && state.here ? { lat: state.here[0], lon: state.here[1], r: state.radius } : null,
       anonym: state.ort === "standort" };
   }
@@ -951,15 +989,17 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   // Abschnitte der Seitenleiste; offen/zu wird im Browser gemerkt
   var OPEN = { umkreis: true, merkmale: true, preis: true, kantine: true };
   try { var o = JSON.parse(localStorage.getItem("mittago.open") || "null"); if (o) OPEN = o; } catch (e) {}
+  if (OPEN.kueche == null) OPEN.kueche = true;
   var SHOWALL = {};
   var SECS = [
     { key: "umkreis", title: "Umkreis", geo: true },
     { key: "merkmale", title: "Ernährung", list: "merkmale" },
+    { key: "kueche", title: "Küche", baum: true },
     { key: "preis", title: "Preis", range: true },
     { key: "kantine", title: "Kantinen", list: "kantinen" },
-    { key: "zutaten", title: "Zutaten", list: "zutaten", top: 6 },
+    { key: "zutaten", title: "Zutaten", list: "zutaten", top: 6, hint: "Durchgestrichener Kreis: Zutat ausschließen." },
     { key: "frei_von", title: "Frei von", list: "ohne", hint: "Nur Kantinen mit Allergenangabe." },
-    { key: "kcal", title: "Kalorien", range: true, hint: "Teils geschätzt." },
+    { key: "kcal", title: "Kalorien", stufen: true, hint: "Pro Portion, teils geschätzt." },
     { key: "gerichtstyp", title: "Gerichtstyp", list: "typ" }
   ];
   function labelOf(key, v) { return key === "kantine" ? v : (LABEL[key] && LABEL[key][v]) || v; }
@@ -972,9 +1012,11 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     else if (sec.key === "gerichtstyp") vals = Object.keys(LABEL.gerichtstyp).filter(function (t) { return t !== "offen"; });
     else vals = (f[sec.key] || []).map(function (v) { return v.value; });
     // nur Optionen mit Treffern oder bereits gewählte zeigen; Zutaten nach Häufigkeit
-    var opts = vals.map(function (v) { return { v: v, n: count(f[sec.key], v), on: sel.indexOf(v) >= 0 }; })
-      .filter(function (o) { return o.n > 0 || o.on; });
+    var aus = sec.key === "zutaten" ? state.nicht : [];
+    var opts = vals.map(function (v) { return { v: v, n: count(f[sec.key], v), on: sel.indexOf(v) >= 0, aus: aus.indexOf(v) >= 0 }; })
+      .filter(function (o) { return o.n > 0 || o.on || o.aus; });
     sel.forEach(function (v) { if (!opts.some(function (o) { return o.v === v; })) opts.push({ v: v, n: 0, on: true }); });
+    aus.forEach(function (v) { if (!opts.some(function (o) { return o.v === v; })) opts.push({ v: v, n: 0, on: false, aus: true }); });
     if (sec.key === "zutaten") opts.sort(function (x, y) { return y.n - x.n; });
     return opts;
   }
@@ -1058,10 +1100,70 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     if (li) { ev.preventDefault(); hideSugg(); setOrt(li.dataset.ort); }
   });
 
+  // Baum-Filter: die Facette kueche liefert Pfade beider Ebenen ("Asiatisch", "Asiatisch/Indisch") mit Trefferzahl.
+  // Obere Ebene gewählt = alle Unterpunkte; wird dann ein Unterpunkt abgewählt, bleiben die übrigen einzeln gewählt.
+  var AUF = {};
+  var PFEIL = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
+  function kuecheKinder(f, oben) {
+    var k = (f.kueche || []).filter(function (x) { return x.value.indexOf(oben + "/") === 0; }).sort(function (a, b) { return b.count - a.count; });
+    state.kueche.forEach(function (v) { if (v.indexOf(oben + "/") === 0 && !k.some(function (x) { return x.value === v; })) k.push({ value: v, count: 0 }); });
+    return k;
+  }
+  function waehleKueche(pfad, f) {
+    var i = pfad.indexOf("/"), oben = i < 0 ? pfad : pfad.slice(0, i), sel = state.kueche;
+    var rest = sel.filter(function (v) { return v !== oben && v.indexOf(oben + "/") !== 0; });
+    if (i < 0) state.kueche = sel.indexOf(oben) >= 0 ? rest : rest.concat([oben]);
+    else if (sel.indexOf(oben) >= 0) state.kueche = rest.concat(kuecheKinder(f, oben).map(function (x) { return x.value; }).filter(function (v) { return v !== pfad; }));
+    else { var j = sel.indexOf(pfad); if (j >= 0) sel.splice(j, 1); else sel.push(pfad); }
+  }
+  function baumHtml(f) {
+    var sel = state.kueche, oben = (f.kueche || []).filter(function (x) { return x.value.indexOf("/") < 0; }).sort(function (a, b) { return b.count - a.count; });
+    sel.forEach(function (v) { var o = v.split("/")[0]; if (!oben.some(function (x) { return x.value === o; })) oben.push({ value: o, count: 0 }); });
+    var zeile = function (v, name, n, on, teil) {
+      return '<label class="opt"><input type="checkbox" data-f="kueche" data-v="' + esc(v) + '"' + (on ? " checked" : "") + (teil ? ' data-teil="1"' : "") + '><span class="t">' + esc(name) + '</span><span class="c">' + n + "</span></label>";
+    };
+    return oben.map(function (o) {
+      var kinder = kuecheKinder(f, o.value), ganz = sel.indexOf(o.value) >= 0;
+      var teil = !ganz && kinder.some(function (k) { return sel.indexOf(k.value) >= 0; });
+      var auf = AUF[o.value] != null ? AUF[o.value] : (ganz || teil);
+      return '<div class="ast"><div class="ast-kopf">' +
+        (kinder.length ? '<button type="button" class="ast-btn" data-auf="' + esc(o.value) + '" aria-expanded="' + auf + '" aria-label="Unterpunkte von ' + esc(o.value) + '" title="Unterpunkte">' + PFEIL + "</button>" : '<span class="ast-leer"></span>') +
+        zeile(o.value, o.value, o.count, ganz, teil) + "</div>" +
+        (auf && kinder.length ? '<div class="ast-kinder">' + kinder.map(function (k) { return zeile(k.value, k.value.slice(o.value.length + 1), k.count, ganz || sel.indexOf(k.value) >= 0); }).join("") + "</div>" : "") + "</div>";
+    }).join("");
+  }
+  // Bereichs-Stufen: feste Bereiche mit Trefferzahl statt Schieber; gewählt ist höchstens einer
+  var KCAL_STUFEN = [[0, 300, "bis 400 kcal"], [400, 500, "400 bis 600 kcal"], [600, 700, "600 bis 800 kcal"], [800, 1200, "über 800 kcal"]];
+  function kcalName(r) { for (var i = 0; i < KCAL_STUFEN.length; i++) if (KCAL_STUFEN[i][0] === r[0] && KCAL_STUFEN[i][1] === r[1]) return KCAL_STUFEN[i][2]; return r[0] + " bis " + (r[1] + KCAL.step) + " kcal"; }
+  function stufenHtml(facet) {
+    var sel = rangeStr(state.kcal);
+    return KCAL_STUFEN.map(function (s) {
+      var n = 0, key = s[0] + "-" + s[1];
+      (facet || []).forEach(function (x) { var v = parseFloat(x.value); if (v >= s[0] && (v <= s[1] || s[1] >= KCAL.max)) n += x.count; });
+      return n || sel === key ? '<label class="opt"><input type="checkbox" data-kcalr="' + key + '"' + (sel === key ? " checked" : "") + '><span class="t">' + s[2] + '</span><span class="c">' + n + "</span></label>" : "";
+    }).join("");
+  }
+  var NICHT_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="m4.1 11.9 7.8-7.8"/></svg>';
+
+  // Schnellfilter über der Liste: setzen dieselben Filter wie die Seitenleiste
+  var CHIPS = [
+    { t: "Vegetarisch", f: "merkmale", v: "vegetarisch" },
+    { t: "Ohne Schwein", f: "merkmale", v: "ohne-schwein" },
+    { t: "Suppe", f: "gerichtstyp", v: "suppe-eintopf" },
+    { t: "Unter 6 €", r: "preis", v: [2, 5.5] },
+    { t: "Unter 600 kcal", r: "kcal", v: [0, 500] },
+    { t: "Jetzt geöffnet", offen: true }
+  ];
+  function chipAn(c) { return c.offen ? state.offen : c.r ? rangeStr(state[c.r]) === rangeStr(c.v) : state[LIST[c.f]].indexOf(c.v) >= 0; }
+  function renderChips() {
+    $("chips").innerHTML = CHIPS.map(function (c, i) { return '<button type="button" class="chip" data-chip="' + i + '" aria-pressed="' + chipAn(c) + '">' + esc(c.t) + "</button>"; }).join("");
+  }
+
   function activeCount(sec) {
     if (sec.geo) return state.ort ? 1 : 0;
-    if (sec.range) return state[sec.key] ? 1 : 0;
-    return state[sec.list].length;
+    if (sec.range || sec.stufen) return state[sec.key] ? 1 : 0;
+    if (sec.baum) return state.kueche.length;
+    return state[sec.list].length + (sec.key === "zutaten" ? state.nicht.length : 0);
   }
 
   // Suchfeld in langen Filtergruppen: blendet die Werte der Gruppe im Browser ein und aus, ohne Anfrage
@@ -1094,27 +1196,32 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     var html = SECS.map(function (sec) {
       var body, n = activeCount(sec);
       if (sec.geo) body = geoHtml();
+      else if (sec.baum) { body = baumHtml(f); if (!body) return ""; }
+      else if (sec.stufen) { body = stufenHtml(f.kcal_stufe); if (!body) return ""; }
       else if (sec.range) {
         body = rangeHtml(sec.key === "preis" ? PREIS : KCAL, sec.title, state[sec.key], f[sec.key === "preis" ? "preis_stufe" : "kcal_stufe"]);
       } else {
         var opts = optionsFor(sec, f);
         if (!opts.length) return "";
         var limit = sec.top && !SHOWALL[sec.key] ? sec.top : 999;
-        var shown = opts.filter(function (o, i) { return i < limit || o.on; });
+        var shown = opts.filter(function (o, i) { return i < limit || o.on || o.aus; });
         // Alle Werte stehen im Dokument; die über dem Limit sind versteckt (data-mehr), damit das Suchfeld sie finden kann
         body = (opts.length > 7 && FQAN[sec.key] ? '<input type="search" class="sel fq" data-fq="' + sec.key + '" placeholder="' + sec.title + ' durchsuchen" aria-label="' + sec.title + ' durchsuchen" autocomplete="off" value="' + esc(FQ[sec.key] || "") + '">' : "") +
           opts.map(function (o, i) {
-            return '<label class="opt"' + (i < limit || o.on ? "" : " data-mehr hidden") + '><input type="checkbox" data-f="' + sec.key + '" data-v="' + esc(o.v) + '"' + (o.on ? " checked" : "") + '><span class="t">' + esc(labelOf(sec.key, o.v)) + '</span><span class="c">' + o.n + "</span></label>";
+            var nicht = sec.key === "zutaten" ? '<button type="button" class="nicht-btn" data-nicht="' + esc(o.v) + '" aria-pressed="' + !!o.aus + '" title="' + (o.aus ? "Wieder zulassen: " : "Ausschließen: ") + esc(labelOf(sec.key, o.v)) + '" aria-label="' + (o.aus ? "Wieder zulassen: " : "Ausschließen: ") + esc(labelOf(sec.key, o.v)) + '">' + NICHT_ICON + "</button>" : "";
+            return '<label class="opt' + (o.aus ? " aus" : "") + '"' + (i < limit || o.on || o.aus ? "" : " data-mehr hidden") + '><input type="checkbox" data-f="' + sec.key + '" data-v="' + esc(o.v) + '"' + (o.on ? " checked" : "") + (o.aus ? " disabled" : "") + '><span class="t">' + esc(labelOf(sec.key, o.v)) + '</span><span class="c">' + (o.aus ? "" : o.n) + "</span>" + nicht + "</label>";
           }).join("") + '<p class="fs-hint fq-leer" hidden>Kein passender Wert.</p>';
         if (opts.length > shown.length) body += '<button type="button" class="more-btn" data-showall="' + sec.key + '">' + (opts.length - shown.length) + " weitere anzeigen</button>";
         else if (sec.top && SHOWALL[sec.key]) body += '<button type="button" class="more-btn" data-showless="' + sec.key + '">weniger anzeigen</button>';
       }
-      var lupe = !sec.geo && !sec.range && opts.length > 7 ? '<button type="button" class="fq-btn" data-fqbtn="' + sec.key + '" aria-pressed="' + !!FQAN[sec.key] + '" aria-label="' + sec.title + ' durchsuchen" title="' + sec.title + ' durchsuchen"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></button>' : "";
+      var lupe = opts && opts.length > 7 ? '<button type="button" class="fq-btn" data-fqbtn="' + sec.key + '" aria-pressed="' + !!FQAN[sec.key] + '" aria-label="' + sec.title + ' durchsuchen" title="' + sec.title + ' durchsuchen"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></button>' : "";
       return '<details class="fs" data-sec="' + sec.key + '"' + (OPEN[sec.key] || n || FQAN[sec.key] ? " open" : "") + '><summary>' + sec.title + lupe +
         (n ? '<span class="n">' + n + "</span>" : "") + '</summary><div class="fs-body">' + (sec.hint ? '<p class="fs-hint">' + sec.hint + "</p>" : "") + body + "</div></details>";
     }).join("");
     var fqFokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fq : null;
     $("facets").innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('#facets input[data-teil]'), function (i) { i.indeterminate = true; }); // Baum: nur ein Teil der Unterpunkte gewählt
+    renderChips();
     Object.keys(FQ).forEach(filtereOptionen);
     if (fqFokus) { var fqEl = document.querySelector('#facets input[data-fq="' + fqFokus + '"]'); if (fqEl) { fqEl.focus(); try { fqEl.setSelectionRange(fqEl.value.length, fqEl.value.length); } catch (e) {} } }
     renderActive();
@@ -1129,12 +1236,18 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
         if (state.ort) { var o = state.ort === "standort" ? "Mein Standort" : (ortById(state.ort) || [])[1]; pills.push({ f: "umkreis", v: "", t: (state.radius < 1 ? state.radius * 1000 + " m" : state.radius + " km") + " um " + o }); }
         return;
       }
+      if (sec.baum) { state.kueche.forEach(function (v) { pills.push({ f: "kueche", v: v, t: v.replace("/", " › ") }); }); return; }
+      if (sec.stufen) { if (state.kcal) pills.push({ f: "kcal", v: "", t: "Kalorien: " + kcalName(state.kcal) }); return; }
       if (sec.range) {
         var r = state[sec.key]; if (!r) return;
         var cfg = sec.key === "preis" ? PREIS : KCAL;
         pills.push({ f: sec.key, v: "", t: sec.title + ": " + cfg.fmt(r[0]) + " – " + (r[1] >= cfg.max ? cfg.fmt(cfg.max) + "+" : cfg.fmt(r[1] + cfg.step)) });
-      } else state[sec.list].forEach(function (v) { pills.push({ f: sec.key, v: v, t: (sec.key === "frei_von" ? "ohne " : "") + labelOf(sec.key, v) }); });
+      } else {
+        state[sec.list].forEach(function (v) { pills.push({ f: sec.key, v: v, t: (sec.key === "frei_von" ? "ohne " : "") + labelOf(sec.key, v) }); });
+        if (sec.key === "zutaten") state.nicht.forEach(function (v) { pills.push({ f: "nicht", v: v, t: "nicht: " + labelOf("zutaten", v) }); });
+      }
     });
+    if (state.bbox) pills.push({ f: "bbox", v: "", t: "Kartenausschnitt" });
     var box = $("active");
     box.hidden = !pills.length;
     box.innerHTML = pills.map(function (p) {
@@ -1306,6 +1419,11 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   // Der Ausschnitt richtet sich immer nach den Kantinen, nie nach dem eigenen Standort.
   // Der Name am Punkt ist der Kurzname aus der Such-API (kantine_kurz), sonst der volle Name
   var ansicht = "liste", karte = null, marker = null, leafletLaedt = null, kartenWahl = null;
+  // Kartenausschnitt als Filter: nach dem Verschieben oder Zoomen von Hand erscheint "In diesem Bereich suchen".
+  // kartenAuto unterdrückt das für Bewegungen, die die Seite selbst auslöst; bboxSicht merkt, welcher Ausschnitt schon gezeigt wird.
+  var kartenAuto = false, bboxSicht = null;
+  function kartenSicht(fn) { kartenAuto = true; fn(); setTimeout(function () { kartenAuto = false; }, 800); }
+  function bereichAnbieten() { if (!kartenAuto) $("bereich").hidden = false; }
   // In der Kartenansicht steht unter der Karte nur die angeklickte Kantine mit ihren Gerichten
   function filtereListe() {
     var liste = $("list"), kinder = liste.firstElementChild ? liste.firstElementChild.children : [], da = false, titel = null;
@@ -1346,6 +1464,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
         marker = L.layerGroup().addTo(karte);
         karte.on("click", function () { karte.scrollWheelZoom.enable(); });
         karte.on("zoomend", entzerre);
+        karte.on("dragend", bereichAnbieten); karte.on("zoomend", bereichAnbieten);
       }
       marker.clearLayers();
       pinOrt = {};
@@ -1368,8 +1487,11 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
       karte.invalidateSize();
       if (punkte.length) namenAbZoom = Math.min(13, karte.getBoundsZoom(L.latLngBounds(punkte), false, L.point(80, 80)));
       var w = kartenWahl && k[kartenWahl];
-      if (w) karte.setView([w.lat, w.lon], 15); // Detailseite: Ausschnitt um die gewählte Kantine
-      else if (punkte.length) karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 });
+      var bb = state.bbox;
+      if (bb) { if (bboxSicht !== bb.join()) { bboxSicht = bb.join(); kartenSicht(function () { karte.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]]); }); } } // gewählter Ausschnitt bleibt stehen
+      else if (w) kartenSicht(function () { karte.setView([w.lat, w.lon], 15); }); // Detailseite: Ausschnitt um die gewählte Kantine
+      else if (punkte.length) kartenSicht(function () { karte.fitBounds(punkte, { padding: [40, 40], maxZoom: 16 }); });
+      if (!bb) bboxSicht = null;
       $("mapnote").textContent = punkte.length ? punkte.length + (punkte.length === 1 ? " Kantine passt" : " Kantinen passen") + " zur Auswahl. Kleine graue Punkte haben kein Gericht in der Auswahl. Weit herausgezoomt und wo Namen sich überdecken würden, steht nur der Punkt. Punkt antippen, um die Gerichte zu sehen." : (state.offen ? "Gerade hat keine Kantine der Auswahl geöffnet." : "Keine Kantine passt zur Auswahl.");
       filtereListe();
       entzerre();
@@ -1495,7 +1617,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   });
   $("sort").value = state.sort; $("offen").checked = state.offen;
   $("sort").addEventListener("change", function () { state.sort = this.value; writeState(); if (last) renderList(last); });
-  $("offen").addEventListener("change", function () { state.offen = this.checked; writeState(); if (last) renderList(last); });
+  $("offen").addEventListener("change", function () { state.offen = this.checked; writeState(); renderChips(); if (last) renderList(last); });
   document.addEventListener("click", function (ev) {
     var t = ev.target;
     var kh = t.closest && t.closest("button[data-kherz]");
@@ -1578,8 +1700,8 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     if (istZeitraum(state.day)) state.day = state.defaultDay; // der Zeitraum gehörte zur alten Suche
     state.q = q; load();
   }
-  function filterLeeren() { state.merkmale = []; state.ohne = []; state.zutaten = []; state.typ = []; state.kantinen = []; state.preis = null; state.kcal = null; state.ort = null; state.here = null; }
-  function hatFilter() { return !!(state.merkmale.length || state.ohne.length || state.zutaten.length || state.typ.length || state.kantinen.length || state.preis || state.kcal || state.ort); }
+  function filterLeeren() { state.merkmale = []; state.ohne = []; state.zutaten = []; state.typ = []; state.kantinen = []; state.kueche = []; state.nicht = []; state.bbox = null; state.preis = null; state.kcal = null; state.ort = null; state.here = null; }
+  function hatFilter() { return !!(state.merkmale.length || state.ohne.length || state.zutaten.length || state.typ.length || state.kantinen.length || state.kueche.length || state.nicht.length || state.bbox || state.preis || state.kcal || state.ort); }
   // "Neue Suche": Suchbegriff, Zeitraum und alle Filter weg, Cursor ins Suchfeld
   function neueSuche() {
     filterLeeren(); FQ = {}; FQAN = {}; state.day = state.defaultDay; state.q = ""; track.pending = null;
@@ -1648,6 +1770,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   function setOrt(id, start) {
     state.geoError = null;
     if (!id) { state.ort = null; state.here = null; load(); return; }
+    state.bbox = null; // Umkreis und Kartenausschnitt filtern beide über die Lage: nur eines von beiden
     if (!start) track.send("clickFacet", { facetId: "umkreis", facetValue: id + ":" + state.radius + "km" }); // nur die Auswahl, nie Koordinaten
     if (id === "standort") {
       if (!navigator.geolocation) { state.geoError = "Dein Browser gibt keinen Standort frei."; state.ort = null; load(); return; }
@@ -1665,7 +1788,15 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   // Checkboxen in der Seitenleiste
   document.addEventListener("change", function (ev) {
     var t = ev.target;
-    if (t.type === "checkbox" && t.dataset.f && LIST[t.dataset.f]) {
+    if (t.type === "checkbox" && t.dataset.f === "kueche") {
+      if (t.checked) track.send("clickFacet", { facetId: "kueche", facetValue: t.dataset.v });
+      waehleKueche(t.dataset.v, last ? last.facets : {}); load();
+    }
+    else if (t.type === "checkbox" && t.dataset.kcalr) {
+      if (t.checked) track.send("clickFacet", { facetId: "kcal_stufe", facetValue: t.dataset.kcalr });
+      state.kcal = t.checked ? parseRange(t.dataset.kcalr) : null; load();
+    }
+    else if (t.type === "checkbox" && t.dataset.f && LIST[t.dataset.f]) {
       if (t.checked) track.send("clickFacet", { facetId: t.dataset.f, facetValue: t.dataset.v });
       toggle(t.dataset.f, t.dataset.v); load();
     }
@@ -1685,13 +1816,39 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
     var b = ev.target.closest("button");
     if (!b || b.disabled) return;
     if (b.dataset.fqbtn) { ev.preventDefault(); schalteFq(b.dataset.fqbtn); return; } // preventDefault: die Überschrift soll dabei nicht zuklappen
+    if (b.dataset.nicht) { // Zutat ausschließen oder wieder zulassen; preventDefault: der Knopf sitzt in der Zeile der Checkbox
+      ev.preventDefault();
+      var nv = b.dataset.nicht, ni = state.nicht.indexOf(nv), zi = state.zutaten.indexOf(nv);
+      if (ni >= 0) state.nicht.splice(ni, 1);
+      else { state.nicht.push(nv); if (zi >= 0) state.zutaten.splice(zi, 1); track.send("clickFacet", { facetId: "zutaten-nicht", facetValue: nv }); }
+      load(); return;
+    }
+    if (b.dataset.auf) { AUF[b.dataset.auf] = b.getAttribute("aria-expanded") !== "true"; renderFilters(last ? last.facets : {}); var ab = document.querySelector('#facets button[data-auf="' + (window.CSS && CSS.escape ? CSS.escape(b.dataset.auf) : b.dataset.auf) + '"]'); if (ab) ab.focus(); return; }
+    if (b.dataset.chip) {
+      var chip = CHIPS[+b.dataset.chip], an = chipAn(chip);
+      if (!an) track.send("clickFacet", { facetId: "schnellfilter", facetValue: chip.t });
+      if (chip.offen) { state.offen = !an; $("offen").checked = state.offen; writeState(); renderChips(); if (last) renderList(last); }
+      else { if (chip.r) state[chip.r] = an ? null : chip.v.slice(); else toggle(chip.f, chip.v); load(); }
+      return;
+    }
+    if (b.id === "bereich") { // Kartenausschnitt als Filter; ersetzt den Umkreis
+      if (!karte) return;
+      var g = karte.getBounds();
+      state.bbox = [g.getSouth(), g.getWest(), g.getNorth(), g.getEast()].map(function (n) { return Math.round(n * 1e4) / 1e4; });
+      bboxSicht = state.bbox.join(); state.ort = null; state.here = null; b.hidden = true;
+      track.send("clickFacet", { facetId: "kartenausschnitt", facetValue: "gesetzt" }); // ohne Koordinaten
+      load(); return;
+    }
     if (b.dataset.day) {
       var ziel = b.dataset.day === state.day && istZeitraum(state.day) ? state.defaultDay : b.dataset.day; // gewählten Zeitraum noch mal anklicken: zurück zum Ausgangstag
       track.send("clickFacet", { facetId: "tag", facetValue: ziel }); state.day = ziel; $("tagfs").open = false; load(); // Auswahl getroffen: Raster wieder zuklappen
     }
     else if (b.dataset.rm) {
       if (b.dataset.rm === "umkreis") { state.ort = null; state.here = null; }
-      else if (b.dataset.rm === "preis" || b.dataset.rm === "kcal") state[b.dataset.rm] = null; else toggle(b.dataset.rm, b.dataset.v);
+      else if (b.dataset.rm === "preis" || b.dataset.rm === "kcal") state[b.dataset.rm] = null;
+      else if (b.dataset.rm === "bbox") state.bbox = null;
+      else if (b.dataset.rm === "kueche" || b.dataset.rm === "nicht") state[b.dataset.rm] = state[b.dataset.rm].filter(function (v) { return v !== b.dataset.v; });
+      else toggle(b.dataset.rm, b.dataset.v);
       load();
     }
     else if (b.id === "clearall") { filterLeeren(); if (istZeitraum(state.day)) state.day = state.defaultDay; load(); }
