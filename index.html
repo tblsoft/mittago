@@ -329,13 +329,12 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .opt .c { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .opt input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .more-btn { font: inherit; font-size: 0.85rem; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 4px 0; justify-self: start; }
-.results-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
 .results-head .status { flex: 0 1 auto; }
 .results-head .reset-all { margin-right: auto; white-space: nowrap; }
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 8px 0 12px; color: var(--muted); font-size: 0.86rem; }
-.tools label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.tools select { font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 10px; }
-.tools input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.sort { font: inherit; font-size: 0.86rem; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 10px; max-width: 46vw; }
+.side .check { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 2px 0 14px; font-size: 0.92rem; }
+.side .check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 .view { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
 .view button { font: inherit; font-weight: 600; font-size: 0.88rem; border: 0; background: none; color: var(--muted); padding: 6px 13px; cursor: pointer; }
 .view button[aria-pressed="true"] { background: var(--accent); color: #fff; }
@@ -428,6 +427,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
             <button type="button" data-gruppe="gast">Gast</button><button type="button" data-gruppe="student">Studierende</button><button type="button" data-gruppe="bedienstet">Bedienstete</button>
           </div>
         </div>
+        <label class="check" title="Zeigt nur Gerichte von heute aus Kantinen, die laut Öffnungszeiten gerade geöffnet haben. Kantinen ohne bekannte Zeiten bleiben stehen."><input type="checkbox" id="offen"> Jetzt geöffnet</label>
         <div id="active" class="active" hidden></div>
         <div id="facets"></div>
       </div>
@@ -437,12 +437,9 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       <div class="results-head">
         <div class="status" id="status" role="status">Speisepläne werden geladen …</div>
         <button type="button" class="reset-all" id="neu" hidden>Neue Suche</button>
+        <select id="sort" class="sort" aria-label="Sortieren" title="Sortieren"><option value="">Sortierung: Standard</option><option value="preis">Günstigste zuerst</option><option value="name">Name A–Z</option></select>
         <div class="view" role="group" aria-label="Ansicht"><button type="button" id="vlist" aria-pressed="true">Liste</button><button type="button" id="vmap" aria-pressed="false">Karte</button></div>
         <button type="button" class="filter-btn" id="openside">Filter<span class="badge" id="nfilter" hidden></span></button>
-      </div>
-      <div class="tools">
-        <label>Sortieren <select id="sort"><option value="">Standard</option><option value="preis">Günstigste zuerst</option><option value="name">Name A–Z</option></select></label>
-        <label class="check" title="Zeigt nur Gerichte von heute aus Kantinen, die laut Öffnungszeiten gerade geöffnet haben. Kantinen ohne bekannte Zeiten bleiben stehen."><input type="checkbox" id="offen"> Jetzt geöffnet</label>
       </div>
       <div id="mapwrap" hidden><div id="map" role="region" aria-label="Karte der Kantinen"></div><p class="map-note" id="mapnote"></p></div>
       <main id="list" aria-live="polite"></main>
@@ -692,7 +689,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     return (lage ? lage + " · " : "") + esc(text);
   }
   // Durchschnitt, kleinster und größter Preis einer Liste von Gerichten (für die gewählte Preisgruppe)
-  function preisSpanne(docs) {
+  function preisSpanne(docs, kurz) { // kurz: ohne Durchschnitt, für die Trefferzeile
     var ps = [];
     docs.forEach(function (d) {
       if (d.dokumenttyp && d.dokumenttyp !== "gericht") return;
@@ -702,7 +699,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     if (!ps.length) return "";
     var min = Math.min.apply(null, ps), max = Math.max.apply(null, ps), avg = ps.reduce(function (a, b) { return a + b; }, 0) / ps.length;
     if (min === max) return (ps.length > 1 ? "alle " : "") + euro(min);
-    return "Ø " + euro(avg) + " · " + euro(min) + " bis " + euro(max);
+    return (kurz ? "" : "Ø " + euro(avg) + " · ") + euro(min) + " bis " + euro(max);
   }
   function euro(n) { return n == null ? "" : n.toFixed(2).replace(".", ",") + " €"; }
   function parseRange(v) { if (!v) return null; var p = v.split("-").map(Number); return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) ? p : null; }
@@ -1155,7 +1152,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     if (!docs.length && versteckt) html = '<div class="empty">Gerade hat keine Kantine der Auswahl geöffnet. Den Schalter „Jetzt geöffnet“ ausschalten, um alle zu sehen.</div>';
     $("status").className = "status";
     var alleGeladen = r.docs.filter(istGericht).length >= r.total, echte = docs.filter(istGericht);
-    var gesamt = alleGeladen ? preisSpanne(echte) : "", anzahl = versteckt && alleGeladen ? echte.length : r.total; // nur wenn alle Treffer geladen sind
+    var gesamt = alleGeladen ? preisSpanne(echte, true) : "", anzahl = versteckt && alleGeladen ? echte.length : r.total; // nur wenn alle Treffer geladen sind
     $("status").textContent = (state.q ? anzahl + " Treffer für „" + state.q + "“" : (anzahl ? anzahl + " Gerichte" : (versteckt ? "Gerade hat keine Kantine der Auswahl geöffnet" : ""))) + (gesamt && anzahl > 1 ? " · " + gesamt : "");
     $("neu").hidden = !(state.q || istZeitraum(state.day) || hatFilter());
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
