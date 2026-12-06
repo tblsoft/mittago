@@ -355,6 +355,8 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .side .check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .opt { border-radius: 8px; padding: 5px 6px; margin: 0 -6px; }
 .opt:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.opt[hidden], .more-btn[hidden] { display: none; }
+.fq { margin: 0 0 6px; padding: 6px 10px; font-size: 0.88rem; }
 .view { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
 .view button { font: inherit; font-weight: 600; font-size: 0.88rem; border: 0; background: none; color: var(--muted); padding: 6px 13px; cursor: pointer; }
 .view button[aria-pressed="true"] { background: var(--accent); color: #fff; }
@@ -986,6 +988,25 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     return state[sec.list].length;
   }
 
+  // Suchfeld in langen Filtergruppen: blendet die Werte der Gruppe im Browser ein und aus, ohne Anfrage
+  var FQ = {};
+  function filtereOptionen(key) {
+    var det = document.querySelector('#facets details[data-sec="' + key + '"]'); if (!det) return;
+    var q = norm((FQ[key] || "").trim()), n = 0;
+    Array.prototype.forEach.call(det.querySelectorAll("label.opt"), function (l) {
+      var zu = q ? norm(l.querySelector(".t").textContent).indexOf(q) < 0 : l.hasAttribute("data-mehr");
+      l.hidden = zu; if (!zu) n++;
+    });
+    var mehr = det.querySelector(".more-btn"); if (mehr) mehr.hidden = !!q;
+    var leer = det.querySelector(".fq-leer"); if (leer) leer.hidden = n > 0;
+  }
+  document.addEventListener("input", function (ev) { var k = ev.target.dataset && ev.target.dataset.fq; if (k) { FQ[k] = ev.target.value; filtereOptionen(k); } });
+  document.addEventListener("keydown", function (ev) {
+    var k = ev.target.dataset && ev.target.dataset.fq; if (!k) return;
+    if (ev.key === "Enter") ev.preventDefault();
+    else if (ev.key === "Escape" && ev.target.value) { ev.target.value = ""; FQ[k] = ""; filtereOptionen(k); ev.stopPropagation(); }
+  });
+
   function renderFilters(f) {
     var focus = document.activeElement && document.activeElement.dataset ? { f: document.activeElement.dataset.f, v: document.activeElement.dataset.v } : null;
     var html = SECS.map(function (sec) {
@@ -998,16 +1019,21 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
         if (!opts.length) return "";
         var limit = sec.top && !SHOWALL[sec.key] ? sec.top : 999;
         var shown = opts.filter(function (o, i) { return i < limit || o.on; });
-        body = shown.map(function (o) {
-          return '<label class="opt"><input type="checkbox" data-f="' + sec.key + '" data-v="' + esc(o.v) + '"' + (o.on ? " checked" : "") + '><span class="t">' + esc(labelOf(sec.key, o.v)) + '</span><span class="c">' + o.n + "</span></label>";
-        }).join("");
+        // Alle Werte stehen im Dokument; die über dem Limit sind versteckt (data-mehr), damit das Suchfeld sie finden kann
+        body = (opts.length > 7 ? '<input type="search" class="sel fq" data-fq="' + sec.key + '" placeholder="' + sec.title + ' durchsuchen" aria-label="' + sec.title + ' durchsuchen" autocomplete="off" value="' + esc(FQ[sec.key] || "") + '">' : "") +
+          opts.map(function (o, i) {
+            return '<label class="opt"' + (i < limit || o.on ? "" : " data-mehr hidden") + '><input type="checkbox" data-f="' + sec.key + '" data-v="' + esc(o.v) + '"' + (o.on ? " checked" : "") + '><span class="t">' + esc(labelOf(sec.key, o.v)) + '</span><span class="c">' + o.n + "</span></label>";
+          }).join("") + '<p class="fs-hint fq-leer" hidden>Kein passender Wert.</p>';
         if (opts.length > shown.length) body += '<button type="button" class="more-btn" data-showall="' + sec.key + '">' + (opts.length - shown.length) + " weitere anzeigen</button>";
         else if (sec.top && SHOWALL[sec.key]) body += '<button type="button" class="more-btn" data-showless="' + sec.key + '">weniger anzeigen</button>';
       }
       return '<details class="fs" data-sec="' + sec.key + '"' + (OPEN[sec.key] || n ? " open" : "") + '><summary>' + sec.title +
         (n ? '<span class="n">' + n + "</span>" : "") + '</summary><div class="fs-body">' + (sec.hint ? '<p class="fs-hint">' + sec.hint + "</p>" : "") + body + "</div></details>";
     }).join("");
+    var fqFokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fq : null;
     $("facets").innerHTML = html;
+    Object.keys(FQ).forEach(filtereOptionen);
+    if (fqFokus) { var fqEl = document.querySelector('#facets input[data-fq="' + fqFokus + '"]'); if (fqEl) { fqEl.focus(); try { fqEl.setSelectionRange(fqEl.value.length, fqEl.value.length); } catch (e) {} } }
     renderActive();
     Array.prototype.forEach.call(document.querySelectorAll("#gruppe button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.gruppe === state.gruppe)); });
     if (focus && focus.f) { var el = document.querySelector('#facets input[data-f="' + focus.f + '"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(focus.v) : focus.v) + '"]'); if (el) el.focus(); }
@@ -1473,7 +1499,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   function hatFilter() { return !!(state.merkmale.length || state.ohne.length || state.zutaten.length || state.typ.length || state.kantinen.length || state.preis || state.kcal || state.ort); }
   // "Neue Suche": Suchbegriff, Zeitraum und alle Filter weg, Cursor ins Suchfeld
   function neueSuche() {
-    filterLeeren(); state.day = state.defaultDay; state.q = ""; track.pending = null;
+    filterLeeren(); FQ = {}; state.day = state.defaultDay; state.q = ""; track.pending = null;
     qsHide(); $("q").value = ""; $("clear").hidden = true; load(); $("q").focus();
   }
   $("q").addEventListener("input", function () {
