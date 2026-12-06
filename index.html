@@ -336,7 +336,11 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .neu-btn span { margin-left: 6px; }
 .neu-btn:hover { filter: brightness(1.08); }
 @media (min-width: 900px) { .results-head .reset-all { display: none; } } /* am Desktop steht "Neue Suche" als Button über den Filtern */
-.sort { font: inherit; font-size: 0.86rem; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 10px; max-width: 46vw; margin-left: auto; } /* schiebt Sortierung und Liste|Karte zusammen nach rechts */
+.sort { -webkit-appearance: none; appearance: none; font: inherit; font-weight: 600; font-size: 0.88rem; line-height: 1.2; color: var(--ink); cursor: pointer; margin-left: auto; max-width: 52vw;
+  border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 32px 7px 34px; text-overflow: ellipsis;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23808a84' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2.5 4h11M4.5 8h7M6.5 12h3'/%3E%3C/svg%3E") no-repeat 12px center, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23808a84' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 12px center; background-color: var(--surface); } /* margin-left schiebt Sortierung und Liste|Karte nach rechts */
+.sort:hover { border-color: var(--accent); }
+.sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .side .check { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 2px 0 14px; font-size: 0.92rem; }
 .side .check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 .view { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
@@ -442,7 +446,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       <div class="results-head">
         <div class="status" id="status" role="status">Speisepläne werden geladen …</div>
         <button type="button" class="reset-all" id="neu" hidden>Neue Suche</button>
-        <select id="sort" class="sort" aria-label="Sortieren" title="Sortieren"><option value="">Sortierung: Standard</option><option value="preis">Günstigste zuerst</option><option value="name">Name A–Z</option></select>
+        <select id="sort" class="sort" aria-label="Sortieren" title="Sortieren"><option value="">Standard</option><option value="preis">Günstigste zuerst</option><option value="name">Name A–Z</option></select>
         <div class="view" role="group" aria-label="Ansicht"><button type="button" id="vlist" aria-pressed="true">Liste</button><button type="button" id="vmap" aria-pressed="false">Karte</button></div>
         <button type="button" class="filter-btn" id="openside">Filter<span class="badge" id="nfilter" hidden></span></button>
       </div>
