@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>mittago</title>
-<meta name="description" content="Was gibt's heute in Erfurts Kantinen? Alle Speisepläne an einem Ort.">
+<title>Mittagessen in Erfurt heute – Speisepläne der Kantinen und Mensen | mittago</title>
+<meta name="description" content="Was gibt es heute zum Mittag in Erfurt? mittago zeigt die aktuellen Speisepläne der Kantinen und Mensen mit Preisen, Öffnungszeiten und Karte. Suche nach Gerichten, Filter für vegetarisch, Preis und Umkreis.">
+<link rel="canonical" href="https://tblsoft.github.io/mittago/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mittago">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://tblsoft.github.io/mittago/">
+<meta property="og:title" content="Mittagessen in Erfurt heute | mittago">
+<meta property="og:description" content="Die aktuellen Speisepläne der Kantinen und Mensen in Erfurt mit Preisen, Öffnungszeiten und Karte.">
+<meta property="og:image" content="https://tblsoft.github.io/mittago/icon-512.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "mittago", "alternateName": "mittago – Mittagessen in Erfurt", "url": "https://tblsoft.github.io/mittago/", "inLanguage": "de", "description": "Was gibt es heute zum Mittag in Erfurt? mittago zeigt die aktuellen Speisepläne der Kantinen und Mensen mit Preisen, Öffnungszeiten und Karte. Suche nach Gerichten, Filter für vegetarisch, Preis und Umkreis.", "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://tblsoft.github.io/mittago/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -498,6 +508,7 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
       </div>
       <div id="mapwrap" hidden><div id="map" role="region" aria-label="Karte der Kantinen"></div><p class="map-note" id="mapnote"></p></div>
       <main id="list" aria-live="polite"></main>
+      <noscript><p>mittago zeigt die aktuellen Speisepläne der Kantinen und Mensen in Erfurt: Gerichte des Tages mit Preisen, Öffnungszeiten und Karte. Für Suche, Filter und die Tagesliste wird JavaScript benötigt.</p></noscript>
       <p class="vorschlag">Fehlt eine Kantine oder ein Mittagstisch? <button type="button" class="linkbtn" data-vorschlag="1">Kantine vorschlagen</button></p>
     </div>
   </div>
@@ -789,7 +800,9 @@ details.fs > summary:has(.fq-btn) { padding-top: 8px; padding-bottom: 8px; }
   })();
 
   function rangeStr(r) { return r ? r[0] + "-" + r[1] : null; }
+  var TITEL = document.title;
   function writeState() {
+    document.title = state.q ? "„" + state.q + "“ – Mittagessen in Erfurt | mittago" : TITEL; // Suchbegriff im Tab und in geteilten Links
     var p = new URLSearchParams();
     if (state.q) p.set("q", state.q);
     if (istZeitraum(state.day)) p.set("tag", state.day);
