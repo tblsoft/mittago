@@ -127,6 +127,7 @@ h1 span { color: var(--accent); }
 .mehr-tage button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; cursor: pointer; }
 .mehr-tage button:hover { border-color: var(--accent); }
 .empty .mehr-tage { margin-top: 14px; padding: 0; }
+.day .zu { font-weight: 400; opacity: .85; margin-left: 2px; }
 .mehr-tage button i { font-style: normal; margin-left: 7px; color: var(--accent); font-variant-numeric: tabular-nums; }
 .days { padding-top: 6px; }
 
@@ -831,7 +832,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   function renderDays(tagFacette) {
     var now = iso(new Date()), zaehlen = !!state.q && !!tagFacette;
     var knopf = function (wert, name, klein, n) {
-      return '<button type="button" class="day' + (zaehlen && !n ? " ohne" : "") + '" data-day="' + wert + '" aria-pressed="' + (wert === state.day) + '"' + (zaehlen ? ' title="' + n + ' Treffer für „' + esc(state.q) + '“"' : "") + "><b>" + name + "</b><small>" + klein + "</small>" + (zaehlen && n ? '<i class="hits" aria-hidden="true">' + n + "</i>" : "") + "</button>";
+      return '<button type="button" class="day' + (zaehlen && !n ? " ohne" : "") + '" data-day="' + wert + '" aria-pressed="' + (wert === state.day) + '"' + (zaehlen ? ' title="' + n + ' Treffer für „' + esc(state.q) + '“"' : "") + "><b>" + name + (wert === state.day && istZeitraum(wert) ? ' <span class="zu" aria-label="Zeitraum aufheben">×</span>' : "") + "</b><small>" + klein + "</small>" + (zaehlen && n ? '<i class="hits" aria-hidden="true">' + n + "</i>" : "") + "</button>";
     };
     var summe = function (tage) { var n = 0; (tage || []).forEach(function (s) { n += count(tagFacette, s); }); return n; };
     var spanne = function (ab) { return fmtDay(wochentag(state.defaultDay, ab)) + "–" + fmtDay(wochentag(state.defaultDay, ab + 4)); };
@@ -1544,13 +1545,16 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("button");
     if (!b || b.disabled) return;
-    if (b.dataset.day) { track.send("clickFacet", { facetId: "tag", facetValue: b.dataset.day }); state.day = b.dataset.day; load(); }
+    if (b.dataset.day) {
+      var ziel = b.dataset.day === state.day && istZeitraum(state.day) ? state.defaultDay : b.dataset.day; // gewählten Zeitraum noch mal anklicken: zurück zum Ausgangstag
+      track.send("clickFacet", { facetId: "tag", facetValue: ziel }); state.day = ziel; load();
+    }
     else if (b.dataset.rm) {
       if (b.dataset.rm === "umkreis") { state.ort = null; state.here = null; }
       else if (b.dataset.rm === "preis" || b.dataset.rm === "kcal") state[b.dataset.rm] = null; else toggle(b.dataset.rm, b.dataset.v);
       load();
     }
-    else if (b.id === "clearall") { state.merkmale = []; state.ohne = []; state.zutaten = []; state.typ = []; state.kantinen = []; state.preis = null; state.kcal = null; state.ort = null; state.here = null; load(); }
+    else if (b.id === "clearall") { state.merkmale = []; state.ohne = []; state.zutaten = []; state.typ = []; state.kantinen = []; state.preis = null; state.kcal = null; state.ort = null; state.here = null; if (istZeitraum(state.day)) state.day = state.defaultDay; load(); }
     else if (b.dataset.radius) {
       state.radius = parseFloat(b.dataset.radius);
       if (state.ort) track.send("clickFacet", { facetId: "umkreis", facetValue: state.ort + ":" + state.radius + "km" });
@@ -1562,7 +1566,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     else if (b.dataset.gruppe) { state.gruppe = b.dataset.gruppe; writeState(); renderFilters(last ? last.facets : {}); if (last) renderList(last); }
     else if (b.id === "openside") openSide(true);
     else if (b.id === "closeside" || b.id === "showres") openSide(false);
-    else if (b.id === "clear") { suche(""); $("q").focus(); }
+    else if (b.id === "clear") { if (istZeitraum(state.day)) state.day = state.defaultDay; suche(""); $("q").focus(); } // Suche geleert: wieder ein einzelner Tag
     else if (b.id === "go") suche($("q").value, "button");
     else if (b.dataset.lecker) toggleLecker(b.dataset.lecker, "lecker");
     else if (b.dataset.nichtlecker) toggleLecker(b.dataset.nichtlecker, "nicht");
