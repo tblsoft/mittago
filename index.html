@@ -649,17 +649,16 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  // Die Tagesleiste kennt neben einzelnen Tagen Zeiträume: "kommend" (alle Tage ab heute), "woche", "naechste" und "alle" (auch vergangene Tage).
+  // Die Tagesleiste kennt neben einzelnen Tagen Zeiträume: "kommend" (alle Tage ab heute), "woche" und "naechste". Vergangene Tage werden nicht angeboten.
   // "Diese Woche" ist die Woche des nächsten Tages mit Speiseplan, damit sie am Wochenende nicht leer ist.
-  var ZEITRAUM = { kommend: 1, woche: 1, naechste: 1, alle: 1 };
+  var ZEITRAUM = { kommend: 1, woche: 1, naechste: 1 };
   function istZeitraum(v) { return !!ZEITRAUM[v]; }
   function wochentag(s, plus) { var d = new Date(s + "T12:00:00"); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + plus); return iso(d); } // Montag der Woche + plus Tage
   function tageIm(v) { // Tage mit Speiseplan im Zeitraum; null = kein Tagesfilter
-    if (v === "alle") return null;
     var heute = iso(new Date());
     if (v === "kommend") return state.tage.filter(function (s) { return s >= heute; });
     var ab = v === "naechste" ? 7 : 0, von = wochentag(state.defaultDay, ab), bis = wochentag(state.defaultDay, ab + 6);
-    return state.tage.filter(function (s) { return s >= von && s <= bis; });
+    return state.tage.filter(function (s) { return s >= von && s <= bis && s >= heute; });
   }
   function fmtDay(s) { var p = s.split("-"); return p[2] + "." + p[1] + "."; }
   function preisVon(d) { var p = d[GRUPPEN[state.gruppe]]; if (p == null) p = d.preis; return typeof p === "number" && p > 0 ? p : null; }
@@ -776,14 +775,14 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     var add = function (k, v) { p.push(k + "=" + encodeURIComponent(v)); };
     // Tracking-Kennungen: requestId bleibt, solange der Suchbegriff gleich ist (Filtern, Tag wechseln).
     // Mit "Mein Standort" geht die Anfrage ohne Kennungen raus, damit der Standort an keiner ID hängt.
-    var mitIds = !track.off && !opts.anonym;
+    var mitIds = !track.off && !opts.anonym && !opts.neben; // neben: Zusatzanfrage der Seite, zählt nicht als Suche
     if (mitIds) {
       var ids = track.ids(); add("sessionId", ids.sessionId); if (ids.userId) add("userId", ids.userId);
       if (track.requestId && track.requestQ === q) add("requestId", track.requestId);
       // Wie die Suche abgeschickt wurde, landet als Tag im Backend-Tracking: submit-enter, submit-button, submit-suggest
       if (track.pending) add("tracking", "submit-" + track.pending.submitType);
     }
-    if (opts.anonym || track.off) add("tracking", "notracking"); // eigener Standort oder Tracking aus: das Backend zeichnet die Anfrage nicht auf
+    if (opts.anonym || track.off || opts.neben) add("tracking", "notracking"); // eigener Standort oder Tracking aus: das Backend zeichnet die Anfrage nicht auf
     // mehrere Tage werden mit ODER verknüpft; ein Zeitraum ohne Tage darf nicht "alle Tage" heißen
     if (opts.tage) (opts.tage.length ? opts.tage : ["0000-00-00"]).forEach(function (t) { add("f.tag", t); });
     (opts.merkmale || []).forEach(function (v) { add("f.merkmale.and", v); });
@@ -802,8 +801,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) {
-      track.requestId = mitIds && j && j.requestId ? j.requestId : null; track.requestQ = q;
-      if (track.pending) { var ev = track.pending; track.pending = null; track.send("search", ev); }
+      if (!opts.neben) {
+        track.requestId = mitIds && j && j.requestId ? j.requestId : null; track.requestQ = q;
+        if (track.pending) { var ev = track.pending; track.pending = null; track.send("search", ev); }
+      }
       var res = (j && j.result && j.result.mittago) || {};
       var facets = {};
       (res.facets || []).forEach(function (f) { facets[f.id] = f.values || []; });
@@ -838,11 +839,10 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     var h = knopf("kommend", "Alle Tage", komm.length ? fmtDay(komm[0]) + "–" + fmtDay(komm[komm.length - 1]) : "kein Plan", summe(komm));
     if (tageIm("woche").length) h += knopf("woche", "Diese Woche", spanne(0), summe(tageIm("woche")));
     if (tageIm("naechste").length) h += knopf("naechste", "Nächste Woche", spanne(7), summe(tageIm("naechste")));
-    h += state.tage.map(function (s) {
+    h += state.tage.filter(function (s) { return s >= now || s === state.day; }).map(function (s) { // vergangene Tage nur, wenn einer per Link gewählt ist
       var d = new Date(s + "T12:00:00");
       return knopf(s, s === now ? "Heute" : TAGE[d.getDay()], fmtDay(s), zaehlen ? count(tagFacette, s) : 0);
     }).join("");
-    h += knopf("alle", "Archiv", "auch vergangene", summe(state.tage));
     var leiste = $("days"); leiste.innerHTML = h;
     var an = leiste.querySelector('[aria-pressed="true"]'); // gewählten Eintrag in die Mitte der Leiste holen, ohne die Seite zu bewegen
     if (an) leiste.scrollLeft += an.getBoundingClientRect().left - leiste.getBoundingClientRect().left - (leiste.clientWidth - an.offsetWidth) / 2;
@@ -1132,14 +1132,20 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       });
     } else html = group(docs);
     // Suche an einem einzelnen Tag: "Heute gibt es dazu leider nichts" und das Angebot, alle Tage zu durchsuchen
-    var tagSuche = state.q && !istZeitraum(state.day) && !versteckt, andere = 0, tagWort = "";
-    if (tagSuche) {
-      tageIm("kommend").forEach(function (t) { if (t !== state.day) andere += count(r.facets.tag, t); });
-      tagWort = state.day === iso(new Date()) ? "Heute" : "Am " + TAGE[new Date(state.day + "T12:00:00").getDay()];
+    var tagSuche = state.q && !istZeitraum(state.day) && !versteckt, andere = 0, kommendN = 0, zuletzt = "", tagWort = "", jetztTag = iso(new Date());
+    if (state.q) {
+      tageIm("kommend").forEach(function (t) { var n = count(r.facets.tag, t); kommendN += n; if (t !== state.day) andere += n; });
+      // steht der Begriff in keinem kommenden Plan: der letzte vergangene Tag mit Treffer als Hinweis
+      if (!kommendN) state.tage.forEach(function (t) { if (t < jetztTag && count(r.facets.tag, t)) zuletzt = t; });
     }
+    if (tagSuche) tagWort = state.day === jetztTag ? "Heute" : "Am " + TAGE[new Date(state.day + "T12:00:00").getDay()];
     var alleTage = '<button type="button" data-day="kommend">Alle Tage durchsuchen<i>' + andere + "</i></button>";
+    var zeigeZuletzt = false;
     if (!docs.length) {
-      if (tagSuche) html = '<div class="empty">' + tagWort + " gibt es zu „" + esc(state.q) + "“ leider nichts." + (andere ? '<div class="mehr-tage">' + alleTage + "</div>" : " Auch an den anderen Tagen steht es nicht im Plan.") + "</div>";
+      if (state.q && !kommendN && !versteckt && (istZeitraum(state.day) || state.day >= jetztTag)) {
+        zeigeZuletzt = !!zuletzt;
+        html = '<div class="empty">„' + esc(state.q) + "“ steht aktuell nicht im Plan." + (zuletzt ? " Zuletzt gab es das am " + TAGE[new Date(zuletzt + "T12:00:00").getDay()] + ", " + fmtDay(zuletzt) + '<span id="zuletzt-wo"></span>' : "") + "</div>";
+      } else if (tagSuche) html = '<div class="empty">' + tagWort + " gibt es zu „" + esc(state.q) + "“ leider nichts." + (andere ? '<div class="mehr-tage">' + alleTage + "</div>" : "") + "</div>";
       else html = '<div class="empty">' + (state.q ? "Nichts gefunden für „" + esc(state.q) + "“. " : "Für diese Auswahl gibt es kein Gericht. ") + "Filter lockern oder zurücksetzen.</div>";
     }
     if (!docs.length && versteckt) html = '<div class="empty">Gerade hat keine Kantine der Auswahl geöffnet. Den Schalter „Jetzt geöffnet“ ausschalten, um alle zu sehen.</div>';
@@ -1150,6 +1156,15 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
     if (tagSuche && docs.length && andere) html += '<div class="mehr-tage"><span>Gibt es auch an anderen Tagen:</span>' + alleTage + "</div>";
     $("list").innerHTML = '<div style="display:grid;gap:14px">' + html + "</div>";
+    if (zeigeZuletzt) { // in welchen Kantinen es das zuletzt gab, kommt per Zusatzanfrage nach
+      var lauf = state.seq, o = current(); o.tage = [zuletzt]; o.rows = 50; o.neben = true;
+      query(o).then(function (z) {
+        var el = $("zuletzt-wo"), namen = [];
+        if (lauf !== state.seq || !el) return;
+        z.docs.filter(istGericht).forEach(function (d) { var n = d.kantine_kurz || d.kantine; if (n && namen.indexOf(n) < 0) namen.push(n); });
+        if (namen.length) el.textContent = " (" + namen.slice(0, 3).join(", ") + (namen.length > 3 ? " …" : "") + ")";
+      }).catch(function () {});
+    }
     if (ansicht === "karte") zeichneKarte();
     filtereListe();
   }
@@ -1404,6 +1419,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       if (now.getHours() >= 14) { var t = new Date(now); t.setDate(t.getDate() + 1); ab = iso(t); }
       state.defaultDay = state.tage.filter(function (s) { return s >= ab; })[0] || state.tage[state.tage.length - 1];
       state.day = state.defaultDay;
+      if (state.urlDay === "alle") state.urlDay = "kommend"; // alter Link auf das Archiv
       if (istZeitraum(state.urlDay)) state.day = state.urlDay;
       else if (state.urlDay && state.tage.indexOf(state.urlDay) >= 0) state.day = state.urlDay;
       if (state.q) { $("q").value = state.q; $("clear").hidden = false; }
