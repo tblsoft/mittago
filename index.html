@@ -332,6 +332,9 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
 .results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
 .results-head .status { flex: 0 1 auto; }
 .results-head .reset-all { white-space: nowrap; }
+.neu-btn { font: inherit; font-weight: 700; font-size: 0.95rem; width: 100%; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 9px 14px; cursor: pointer; margin-bottom: 14px; }
+.neu-btn:hover { background: var(--accent); color: #fff; }
+@media (min-width: 900px) { .results-head .reset-all { display: none; } } /* am Desktop steht "Neue Suche" als Button über den Filtern */
 .sort { font: inherit; font-size: 0.86rem; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 10px; max-width: 46vw; margin-left: auto; } /* schiebt Sortierung und Liste|Karte zusammen nach rechts */
 .side .check { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 2px 0 14px; font-size: 0.92rem; }
 .side .check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
@@ -421,6 +424,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     <aside class="side" id="side" aria-label="Filter">
       <div class="side-head"><h2>Filter</h2><button type="button" class="icon-btn" id="closeside" aria-label="Filter schließen">×</button></div>
       <div class="side-body">
+        <button type="button" class="neu-btn" id="neu2" hidden>← Neue Suche</button>
         <div class="fs-static">
           <div class="fs-title">Preise anzeigen für</div>
           <div class="seg" id="gruppe" role="group" aria-label="Preise anzeigen für">
@@ -1154,7 +1158,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
     var alleGeladen = r.docs.filter(istGericht).length >= r.total, echte = docs.filter(istGericht);
     var gesamt = alleGeladen ? preisSpanne(echte, true) : "", anzahl = versteckt && alleGeladen ? echte.length : r.total; // nur wenn alle Treffer geladen sind
     $("status").textContent = (state.q ? anzahl + " Treffer für „" + state.q + "“" : (anzahl ? anzahl + " Gerichte" : (versteckt ? "Gerade hat keine Kantine der Auswahl geöffnet" : ""))) + (gesamt && anzahl > 1 ? " · " + gesamt : "");
-    $("neu").hidden = !(state.q || istZeitraum(state.day) || hatFilter());
+    $("neu").hidden = $("neu2").hidden = !(state.q || istZeitraum(state.day) || hatFilter());
     $("showres").textContent = r.total ? r.total + " Gerichte anzeigen" : "Keine Gerichte – Filter lockern";
     if (tagSuche && docs.length && andere) html += '<div class="mehr-tage"><span>Gibt es auch an anderen Tagen:</span>' + alleTage + "</div>";
     $("list").innerHTML = '<div style="display:grid;gap:14px">' + html + "</div>";
@@ -1564,7 +1568,7 @@ details.fs > summary .n { margin-left: auto; margin-right: 4px; background: var(
       load();
     }
     else if (b.id === "clearall") { filterLeeren(); if (istZeitraum(state.day)) state.day = state.defaultDay; load(); }
-    else if (b.id === "neu") neueSuche();
+    else if (b.id === "neu" || b.id === "neu2") { if ($("side").classList.contains("open")) openSide(false); neueSuche(); }
     else if (b.dataset.radius) {
       state.radius = parseFloat(b.dataset.radius);
       if (state.ort) track.send("clickFacet", { facetId: "umkreis", facetValue: state.ort + ":" + state.radius + "km" });
